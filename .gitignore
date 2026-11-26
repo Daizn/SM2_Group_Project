@@ -20,3 +20,6 @@ reports/**/*.toc
 
 #LaTeX build folders
 build/
+
+#Editor settings
+.vscode/
