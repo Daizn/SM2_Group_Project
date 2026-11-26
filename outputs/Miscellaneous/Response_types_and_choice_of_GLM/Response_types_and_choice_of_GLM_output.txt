@@ -1,0 +1,98 @@
+
+> matches <- read.csv("data/ashford_matches.csv", header = T)
+
+> matches$home_away <- factor(matches$home_away)
+
+> table(matches$goals_conceded)
+
+ 0  1  2  3 
+17 22  5  2 
+
+> mean(matches$goals_conceded)
+[1] 0.826087
+
+> var(matches$goals_conceded)
+[1] 0.6357488
+
+> conc.lm <- lm(goals_conceded ~ home_away + opponent_rank, 
++     data = matches)
+
+> summary(conc.lm)
+
+Call:
+lm(formula = goals_conceded ~ home_away + opponent_rank, data = matches)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-1.32498 -0.49793 -0.00914  0.41858  1.59079 
+
+Coefficients:
+              Estimate Std. Error t value Pr(>|t|)    
+(Intercept)    1.61977    0.23829   6.797 2.53e-08 ***
+home_awayHome -0.52174    0.20825  -2.505  0.01610 *  
+opponent_rank -0.04211    0.01481  -2.844  0.00679 ** 
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.7062 on 43 degrees of freedom
+Multiple R-squared:  0.2504,	Adjusted R-squared:  0.2156 
+F-statistic: 7.183 on 2 and 43 DF,  p-value: 0.002035
+
+
+> conc.glm <- glm(goals_conceded ~ home_away + opponent_rank, 
++     family = poisson, data = matches)
+
+> summary(conc.glm)
+
+Call:
+glm(formula = goals_conceded ~ home_away + opponent_rank, family = poisson, 
+    data = matches)
+
+Coefficients:
+              Estimate Std. Error z value Pr(>|z|)  
+(Intercept)    0.67312    0.31311   2.150   0.0316 *
+home_awayHome -0.65393    0.34194  -1.912   0.0558 .
+opponent_rank -0.05183    0.02378  -2.180   0.0293 *
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 41.566  on 45  degrees of freedom
+Residual deviance: 32.797  on 43  degrees of freedom
+AIC: 101.85
+
+Number of Fisher Scoring iterations: 5
+
+
+> range(fitted(conc.lm))
+[1] 0.0873297 1.5776611
+
+> range(fitted(conc.glm))
+[1] 0.2938657 1.8613384
+
+> new.data <- data.frame(home_away = "Home", opponent_rank = c(1, 
++     24))
+
+> predict(conc.lm, new.data)
+        1         2 
+1.0559220 0.0873297 
+
+> predict(conc.glm, new.data, type = "response")
+        1         2 
+0.9678960 0.2938657 
+
+> plot(fitted(conc.lm), rstudent(conc.lm), xlab = "Fitted values", 
++     ylab = "Studentised residuals")
+
+> abline(h = 0)
+
+> exp(coef(conc.glm))
+  (Intercept) home_awayHome opponent_rank 
+    1.9603479     0.5200000     0.9494939 
+
+> exp(confint.default(conc.glm))
+                  2.5 %    97.5 %
+(Intercept)   1.0612440 3.6211879
+home_awayHome 0.2660381 1.0163958
+opponent_rank 0.9062592 0.9947913

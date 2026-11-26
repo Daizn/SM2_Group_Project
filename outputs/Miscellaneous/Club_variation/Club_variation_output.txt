@@ -1,0 +1,154 @@
+
+> library(MASS)
+
+> library(lme4)
+
+> players <- read.csv("data/league_players.csv", header = T)
+
+> players$load <- factor(players$training_load, levels = 1:5, 
++     ordered = T)
+
+> players$high <- ifelse(players$training_load >= 4, 
++     1, 0)
+
+> players$position <- factor(players$position, levels = c("DEF", 
++     "GK", "MID", "FWD"))
+
+> players$mins <- players$minutes_played/1000
+
+> players$team <- factor(players$team)
+
+> anova(polr(load ~ 1, data = players), polr(load ~ 
++     team, data = players))
+Likelihood ratio tests of ordinal regression models
+
+Response: load
+  Model Resid. df Resid. Dev   Test    Df LR stat.     Pr(Chi)
+1     1       616   1739.871                                  
+2  team       593   1696.367 1 vs 2    23 43.50422 0.006031255
+
+> anova(polr(load ~ position + mins, data = players), 
++     polr(load ~ position + mins + team, data = players))
+Likelihood ratio tests of ordinal regression models
+
+Response: load
+                   Model Resid. df Resid. Dev   Test    Df LR stat.    Pr(Chi)
+1        position + mins       612   1700.075                                 
+2 position + mins + team       589   1663.236 1 vs 2    23  36.8398 0.03379137
+
+> glmer.fit <- glmer(high ~ position + mins + (1 | team), 
++     family = binomial, data = players)
+
+> summary(glmer.fit)
+Generalized linear mixed model fit by maximum likelihood (Laplace
+  Approximation) [glmerMod]
+ Family: binomial  ( logit )
+Formula: high ~ position + mins + (1 | team)
+   Data: players
+
+      AIC       BIC    logLik -2*log(L)  df.resid 
+    802.9     829.5    -395.4     790.9       614 
+
+Scaled residuals: 
+    Min      1Q  Median      3Q     Max 
+-1.3001 -0.7616 -0.6045  1.1303  2.2620 
+
+Random effects:
+ Groups Name        Variance Std.Dev.
+ team   (Intercept) 0.0535   0.2313  
+Number of obs: 620, groups:  team, 24
+
+Fixed effects:
+            Estimate Std. Error z value Pr(>|z|)    
+(Intercept)  -2.3276     0.4276  -5.444 5.21e-08 ***
+positionGK    0.2469     0.3102   0.796   0.4261    
+positionMID   0.3861     0.2138   1.806   0.0709 .  
+positionFWD   0.3558     0.2520   1.412   0.1579    
+mins          0.6010     0.1435   4.187 2.82e-05 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Correlation of Fixed Effects:
+            (Intr) pstnGK pstMID pstFWD
+positionGK   0.085                     
+positionMID -0.435  0.272              
+positionFWD -0.516  0.187  0.473       
+mins        -0.932 -0.266  0.211  0.339
+
+> glm.fit1 <- glm(high ~ position + mins, family = binomial, 
++     data = players)
+
+> anova(glmer.fit, glm.fit1)
+Data: players
+Models:
+glm.fit1: high ~ position + mins
+glmer.fit: high ~ position + mins + (1 | team)
+          npar    AIC    BIC  logLik -2*log(L) Chisq Df Pr(>Chisq)
+glm.fit1     5 801.87 824.02 -395.94    791.87                    
+glmer.fit    6 802.90 829.48 -395.45    790.90 0.971  1     0.3244
+
+> re <- ranef(glmer.fit, condVar = T)$team
+
+> re.se <- sqrt(attr(re, "postVar")[1, 1, ])
+
+> club <- cbind(blup = re[, 1], lower = re[, 1] - 1.96 * 
++     re.se, upper = re[, 1] + 1.96 * re.se)
+
+> rownames(club) <- rownames(re)
+
+> round(club[order(club[, 1]), ], 2)
+                  blup lower upper
+Yorwick United   -0.23 -0.62  0.17
+Ferndale City    -0.18 -0.58  0.22
+Westgate FC      -0.11 -0.51  0.29
+Ashford United   -0.11 -0.50  0.29
+Dunmore Athletic -0.09 -0.48  0.31
+Jarrow Athletic  -0.08 -0.48  0.31
+Moorfield FC     -0.08 -0.48  0.32
+Elwick Rovers    -0.04 -0.44  0.36
+Queensbury FC    -0.04 -0.43  0.36
+Norbury United   -0.03 -0.43  0.36
+Vale Wanderers   -0.03 -0.42  0.37
+Penwick Rangers  -0.02 -0.42  0.38
+Casterwick FC    -0.02 -0.42  0.38
+Stanwick City    -0.01 -0.41  0.40
+Oldham Vale       0.02 -0.38  0.41
+Bramley Town      0.04 -0.35  0.44
+Ironside FC       0.05 -0.35  0.45
+Redwick Town      0.06 -0.33  0.46
+Grantwick FC      0.08 -0.31  0.47
+Thornbury AFC     0.09 -0.30  0.49
+Kelwick Town      0.15 -0.25  0.54
+Hartwell United   0.15 -0.24  0.54
+Longton City      0.22 -0.18  0.61
+Ulverton FC       0.23 -0.16  0.62
+
+> round(exp(club["Ashford United", ]), 2)
+ blup lower upper 
+ 0.90  0.60  1.34 
+
+> round(sort(tapply(players$high, players$team, mean)), 
++     2)
+   Ferndale City   Yorwick United     Moorfield FC   Ashford United 
+            0.18             0.18             0.25             0.28 
+     Westgate FC Dunmore Athletic    Stanwick City  Jarrow Athletic 
+            0.28             0.29             0.29             0.31 
+  Norbury United   Vale Wanderers    Elwick Rovers  Penwick Rangers 
+            0.32             0.32             0.33             0.33 
+   Queensbury FC      Oldham Vale    Casterwick FC      Ironside FC 
+            0.35             0.37             0.38             0.42 
+    Bramley Town     Grantwick FC     Redwick Town    Thornbury AFC 
+            0.42             0.44             0.46             0.48 
+ Hartwell United     Kelwick Town      Ulverton FC     Longton City 
+            0.48             0.52             0.57             0.60 
+
+> mean(players$high)
+[1] 0.3677419
+
+> qqnorm(club[, 1])
+
+> qqline(club[, 1])
+
+> confint(glmer.fit, parm = "theta_", method = "profile")
+       2.5 %    97.5 %
+.sig01     0 0.5040595

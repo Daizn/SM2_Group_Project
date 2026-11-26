@@ -1,0 +1,96 @@
+
+> library(MASS)
+
+> players <- read.csv("data/league_players.csv", header = T)
+
+> players$position <- factor(players$position, levels = c("DEF", 
++     "GK", "MID", "FWD"))
+
+> players$mins <- players$minutes_played/1000
+
+> players$load <- factor(players$training_load, levels = 1:5, 
++     ordered = T)
+
+> table(players$load)
+
+  1   2   3   4   5 
+ 20 133 239 158  70 
+
+> polr.fit <- polr(load ~ position + mins, data = players, 
++     Hess = T)
+
+> round(exp(cbind(summary(polr.fit)$coef[1:4, 1], summary(polr.fit)$coef[1:4, 
++     1] - 1.96 * summary(polr.fit)$coef[1:4, 2], summary(polr.fit)$coef[1:4, 
++     1] + 1.96 * summary(polr.fit)$coef[1:4, 2])), 2)
+            [,1] [,2] [,3]
+positionGK  1.21 0.70 2.07
+positionMID 1.59 1.11 2.26
+positionFWD 1.97 1.30 2.98
+mins        2.02 1.59 2.56
+
+> players$load4 <- factor(ifelse(players$training_load == 
++     1, 2, players$training_load), levels = 2:5, ordered = T)
+
+> table(players$load4)
+
+  2   3   4   5 
+153 239 158  70 
+
+> polr.fit.m <- polr(load4 ~ position + mins, data = players, 
++     Hess = T)
+
+> round(exp(cbind(summary(polr.fit.m)$coef[1:4, 1], 
++     summary(polr.fit.m)$coef[1:4, 1] - 1.96 * summary(polr.fit.m)$coef[1:4, 
++         2], summary(polr.fit.m)$coef[1:4, 1] + 1.96 * summary(polr.fit.m)$coef[1:4, 
++         2])), 2)
+            [,1] [,2] [,3]
+positionGK  1.26 0.73 2.15
+positionMID 1.63 1.14 2.34
+positionFWD 2.07 1.36 3.14
+mins        2.00 1.58 2.55
+
+> glm.cut3 <- glm(I(training_load >= 3) ~ position + 
++     mins, family = binomial, data = players)
+
+> glm.cut4 <- glm(I(training_load >= 4) ~ position + 
++     mins, family = binomial, data = players)
+
+> glm.cut5 <- glm(I(training_load >= 5) ~ position + 
++     mins, family = binomial, data = players)
+
+> round(exp(cbind(coef(glm.cut3), confint.default(glm.cut3)))[-1, 
++     ], 2)
+                 2.5 % 97.5 %
+positionGK  1.15  0.55   2.38
+positionMID 1.83  1.16   2.89
+positionFWD 3.08  1.74   5.45
+mins        2.16  1.58   2.95
+
+> round(exp(cbind(coef(glm.cut4), confint.default(glm.cut4)))[-1, 
++     ], 2)
+                 2.5 % 97.5 %
+positionGK  1.28  0.70   2.34
+positionMID 1.47  0.97   2.22
+positionFWD 1.43  0.88   2.33
+mins        1.82  1.38   2.40
+
+> round(exp(cbind(coef(glm.cut5), confint.default(glm.cut5)))[-1, 
++     ], 2)
+                 2.5 % 97.5 %
+positionGK  1.25  0.53   2.96
+positionMID 1.63  0.84   3.14
+positionFWD 2.53  1.21   5.28
+mins        2.21  1.44   3.39
+
+> polr.quad <- update(polr.fit, . ~ . + I(mins^2))
+
+> anova(polr.fit, polr.quad)
+Likelihood ratio tests of ordinal regression models
+
+Response: load
+                        Model Resid. df Resid. Dev   Test    Df LR stat.
+1             position + mins       612   1700.075                      
+2 position + mins + I(mins^2)       611   1698.518 1 vs 2     1 1.557224
+    Pr(Chi)
+1          
+2 0.2120721

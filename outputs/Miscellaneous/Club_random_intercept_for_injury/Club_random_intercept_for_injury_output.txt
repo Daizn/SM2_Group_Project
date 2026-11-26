@@ -1,0 +1,205 @@
+
+> library(lme4)
+
+> players <- read.csv("data/league_players.csv", header = T)
+
+> players$team <- factor(players$team)
+
+> table(players$team)
+
+  Ashford United     Bramley Town    Casterwick FC Dunmore Athletic 
+              25               26               24               28 
+   Elwick Rovers    Ferndale City     Grantwick FC  Hartwell United 
+              24               28               27               27 
+     Ironside FC  Jarrow Athletic     Kelwick Town     Longton City 
+              24               26               25               25 
+    Moorfield FC   Norbury United      Oldham Vale  Penwick Rangers 
+              24               28               27               24 
+   Queensbury FC     Redwick Town    Stanwick City    Thornbury AFC 
+              26               24               24               25 
+     Ulverton FC   Vale Wanderers      Westgate FC   Yorwick United 
+              28               28               25               28 
+
+> round(sort(tapply(players$injured, players$team, mean)), 
++     2)
+    Moorfield FC  Penwick Rangers    Ferndale City   Vale Wanderers 
+            0.08             0.08             0.11             0.11 
+ Hartwell United    Elwick Rovers Dunmore Athletic   Norbury United 
+            0.11             0.12             0.14             0.14 
+     Ulverton FC    Queensbury FC   Ashford United    Casterwick FC 
+            0.14             0.15             0.16             0.17 
+   Stanwick City  Jarrow Athletic     Kelwick Town      Ironside FC 
+            0.17             0.19             0.20             0.21 
+    Redwick Town   Yorwick United      Oldham Vale      Westgate FC 
+            0.21             0.21             0.22             0.24 
+    Bramley Town     Longton City    Thornbury AFC     Grantwick FC 
+            0.27             0.28             0.28             0.44 
+
+> glm.fit <- glm(injured ~ training_load + prev_injuries + 
++     age, family = binomial, data = players)
+
+> summary(glm.fit)
+
+Call:
+glm(formula = injured ~ training_load + prev_injuries + age, 
+    family = binomial, data = players)
+
+Coefficients:
+              Estimate Std. Error z value Pr(>|z|)    
+(Intercept)   -5.78861    0.85889  -6.740 1.59e-11 ***
+training_load  0.32005    0.11028   2.902 0.003705 ** 
+prev_injuries  0.51129    0.09112   5.611 2.01e-08 ***
+age            0.10533    0.02908   3.622 0.000292 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 594.71  on 619  degrees of freedom
+Residual deviance: 539.27  on 616  degrees of freedom
+AIC: 547.27
+
+Number of Fisher Scoring iterations: 5
+
+
+> glm.team <- update(glm.fit, . ~ . + team)
+
+> anova(glm.fit, glm.team, test = "Chisq")
+Analysis of Deviance Table
+
+Model 1: injured ~ training_load + prev_injuries + age
+Model 2: injured ~ training_load + prev_injuries + age + team
+  Resid. Df Resid. Dev Df Deviance Pr(>Chi)
+1       616     539.27                     
+2       593     518.39 23   20.883   0.5882
+
+> glmer.fit <- glmer(injured ~ training_load + prev_injuries + 
++     age + (1 | team), family = binomial, data = players)
+
+> summary(glmer.fit)
+Generalized linear mixed model fit by maximum likelihood (Laplace
+  Approximation) [glmerMod]
+ Family: binomial  ( logit )
+Formula: injured ~ training_load + prev_injuries + age + (1 | team)
+   Data: players
+
+      AIC       BIC    logLik -2*log(L)  df.resid 
+    549.3     571.4    -269.6     539.3       615 
+
+Scaled residuals: 
+    Min      1Q  Median      3Q     Max 
+-1.4963 -0.4824 -0.3707 -0.2550  4.8340 
+
+Random effects:
+ Groups Name        Variance Std.Dev.
+ team   (Intercept) 1e-14    1e-07   
+Number of obs: 620, groups:  team, 24
+
+Fixed effects:
+              Estimate Std. Error z value Pr(>|z|)    
+(Intercept)   -5.78861    0.85889  -6.740 1.59e-11 ***
+training_load  0.32005    0.11028   2.902 0.003705 ** 
+prev_injuries  0.51129    0.09112   5.611 2.01e-08 ***
+age            0.10533    0.02908   3.622 0.000292 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Correlation of Fixed Effects:
+            (Intr) trnng_ prv_nj
+training_ld -0.413              
+prev_injurs -0.218  0.002       
+age         -0.880 -0.029  0.096
+optimizer (Nelder_Mead) convergence code: 0 (OK)
+boundary (singular) fit: see help('isSingular')
+
+
+> round(cbind(glm = coef(glm.fit), glmer = fixef(glmer.fit)), 
++     3)
+                 glm  glmer
+(Intercept)   -5.789 -5.789
+training_load  0.320  0.320
+prev_injuries  0.511  0.511
+age            0.105  0.105
+
+> round(cbind(glm = sqrt(diag(vcov(glm.fit))), glmer = sqrt(diag(vcov(glmer.fit)))), 
++     3)
+                glm glmer
+(Intercept)   0.859 0.859
+training_load 0.110 0.110
+prev_injuries 0.091 0.091
+age           0.029 0.029
+
+> anova(glmer.fit, glm.fit)
+Data: players
+Models:
+glm.fit: injured ~ training_load + prev_injuries + age
+glmer.fit: injured ~ training_load + prev_injuries + age + (1 | team)
+          npar    AIC    BIC  logLik -2*log(L) Chisq Df Pr(>Chisq)
+glm.fit      4 547.27 564.99 -269.63    539.27                    
+glmer.fit    5 549.27 571.42 -269.63    539.27     0  1          1
+
+> re <- ranef(glmer.fit)$team
+
+> round(re[order(re[, 1]), , drop = F], 2)
+                 (Intercept)
+Penwick Rangers            0
+Ulverton FC                0
+Moorfield FC               0
+Ferndale City              0
+Hartwell United            0
+Vale Wanderers             0
+Dunmore Athletic           0
+Elwick Rovers              0
+Queensbury FC              0
+Kelwick Town               0
+Ashford United             0
+Stanwick City              0
+Norbury United             0
+Yorwick United             0
+Ironside FC                0
+Jarrow Athletic            0
+Casterwick FC              0
+Redwick Town               0
+Oldham Vale                0
+Bramley Town               0
+Longton City               0
+Westgate FC                0
+Thornbury AFC              0
+Grantwick FC               0
+
+> players$high <- ifelse(players$training_load >= 4, 
++     1, 0)
+
+> glmer.high <- glmer(high ~ 1 + (1 | team), family = binomial, 
++     data = players)
+
+> summary(glmer.high)
+Generalized linear mixed model fit by maximum likelihood (Laplace
+  Approximation) [glmerMod]
+ Family: binomial  ( logit )
+Formula: high ~ 1 + (1 | team)
+   Data: players
+
+      AIC       BIC    logLik -2*log(L)  df.resid 
+    818.2     827.0    -407.1     814.2       618 
+
+Scaled residuals: 
+    Min      1Q  Median      3Q     Max 
+-0.8701 -0.7509 -0.7220  1.2492  1.4837 
+
+Random effects:
+ Groups Name        Variance Std.Dev.
+ team   (Intercept) 0.06406  0.2531  
+Number of obs: 620, groups:  team, 24
+
+Fixed effects:
+            Estimate Std. Error z value Pr(>|z|)    
+(Intercept) -0.54915    0.09884  -5.556 2.76e-08 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> re.high <- ranef(glmer.high)$team
+
+> qqnorm(re.high[, 1])
+
+> qqline(re.high[, 1])

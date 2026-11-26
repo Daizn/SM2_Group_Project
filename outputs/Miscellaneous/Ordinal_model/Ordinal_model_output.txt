@@ -1,0 +1,218 @@
+
+> library(MASS)
+
+> library(nnet)
+
+> players <- read.csv("data/league_players.csv", header = T)
+
+> players$load <- factor(players$training_load, levels = 1:5, 
++     ordered = T)
+
+> players$high <- ifelse(players$training_load >= 4, 
++     1, 0)
+
+> players$position <- factor(players$position, levels = c("DEF", 
++     "GK", "MID", "FWD"))
+
+> players$mins <- players$minutes_played/1000
+
+> table(players$load)
+
+  1   2   3   4   5 
+ 20 133 239 158  70 
+
+> polr.fit1 <- polr(load ~ position + mins + age + prev_injuries + 
++     bmi, data = players)
+
+> drop1(polr.fit1, test = "Chisq")
+Single term deletions
+
+Model:
+load ~ position + mins + age + prev_injuries + bmi
+              Df    AIC    LRT  Pr(>Chi)    
+<none>           1717.3                     
+position       3 1722.8 11.517  0.009236 ** 
+mins           1 1749.4 34.075 5.303e-09 ***
+age            1 1716.8  1.457  0.227355    
+prev_injuries  1 1717.3  2.017  0.155588    
+bmi            1 1716.5  1.150  0.283481    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> polr.fit2 <- update(polr.fit1, . ~ . - bmi)
+
+> drop1(polr.fit2, test = "Chisq")
+Single term deletions
+
+Model:
+load ~ position + mins + age + prev_injuries
+              Df    AIC    LRT  Pr(>Chi)    
+<none>           1716.5                     
+position       3 1721.7 11.240    0.0105 *  
+mins           1 1748.2 33.764 6.221e-09 ***
+age            1 1716.0  1.549    0.2132    
+prev_injuries  1 1716.4  1.959    0.1616    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> polr.fit3 <- update(polr.fit2, . ~ . - age)
+
+> drop1(polr.fit3, test = "Chisq")
+Single term deletions
+
+Model:
+load ~ position + mins + prev_injuries
+              Df    AIC    LRT  Pr(>Chi)    
+<none>           1716.0                     
+position       3 1721.9 11.879  0.007809 ** 
+mins           1 1748.1 34.058 5.348e-09 ***
+prev_injuries  1 1716.1  2.044  0.152836    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> polr.fit4 <- update(polr.fit3, . ~ . - prev_injuries)
+
+> drop1(polr.fit4, test = "Chisq")
+Single term deletions
+
+Model:
+load ~ position + mins
+         Df    AIC    LRT  Pr(>Chi)    
+<none>      1716.1                     
+position  3 1721.8 11.680  0.008562 ** 
+mins      1 1747.8 33.723 6.356e-09 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> anova(polr.fit4, polr.fit1)
+Likelihood ratio tests of ordinal regression models
+
+Response: load
+                                        Model Resid. df Resid. Dev   Test    Df
+1                             position + mins       612   1700.075             
+2 position + mins + age + prev_injuries + bmi       609   1695.332 1 vs 2     3
+  LR stat.   Pr(Chi)
+1                   
+2 4.743373 0.1915824
+
+> anova(polr.fit4, update(polr.fit4, . ~ . + position:mins))
+Likelihood ratio tests of ordinal regression models
+
+Response: load
+                            Model Resid. df Resid. Dev   Test    Df LR stat.
+1                 position + mins       612   1700.075                      
+2 position + mins + position:mins       609   1696.359 1 vs 2     3 3.716524
+    Pr(Chi)
+1          
+2 0.2937462
+
+> b <- summary(polr.fit4)$coef[1:4, ]
+
+> round(exp(cbind(b[, 1], b[, 1] - 1.96 * b[, 2], b[, 
++     1] + 1.96 * b[, 2])), 2)
+            [,1] [,2] [,3]
+positionGK  1.21 0.70 2.07
+positionMID 1.59 1.11 2.26
+positionFWD 1.97 1.30 2.98
+mins        2.02 1.59 2.56
+
+> new.data <- data.frame(position = "DEF", mins = quantile(players$mins, 
++     c(0.25, 0.75)))
+
+> round(predict(polr.fit4, new.data, type = "probs"), 
++     2)
+       1    2   3    4    5
+25% 0.06 0.33 0.4 0.17 0.06
+75% 0.03 0.20 0.4 0.26 0.11
+
+> polr.fit4
+Call:
+polr(formula = load ~ position + mins, data = players)
+
+Coefficients:
+ positionGK positionMID positionFWD        mins 
+  0.1882108   0.4611929   0.6764018   0.7011897 
+
+Intercepts:
+       1|2        2|3        3|4        4|5 
+-1.4046535  0.9369168  2.6730193  4.2438440 
+
+Residual Deviance: 1700.075 
+AIC: 1716.075 
+
+> mult.fit <- multinom(load ~ position + mins, data = players)
+# weights:  30 (20 variable)
+initial  value 997.851506 
+iter  10 value 850.860079
+iter  20 value 841.382722
+final  value 841.332236 
+converged
+
+> mult.fit
+Call:
+multinom(formula = load ~ position + mins, data = players)
+
+Coefficients:
+  (Intercept) positionGK positionMID positionFWD      mins
+2   1.8491246 -1.3443080  -0.8157310  -1.4948704 0.3577274
+3   0.6161447 -1.1976579  -0.2228264  -0.1406197 0.9066578
+4  -0.3835229 -0.9801553  -0.1257095  -0.4681368 1.1396128
+5  -2.8367900 -0.9052914   0.1649409   0.4234347 1.6288039
+
+Residual Deviance: 1682.664 
+AIC: 1722.664 
+
+> new.data2 <- expand.grid(position = levels(players$position), 
++     mins = quantile(players$mins, c(0.1, 0.3, 0.5, 0.7, 0.9)))
+
+> mult.cpr <- apply(predict(mult.fit, new.data2, type = "probs"), 
++     1, cumsum)
+
+> logit <- function(x) log(x/(1 - x))
+
+> summary(logit(mult.cpr[2, ]) - logit(mult.cpr[1, ]))
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+  1.475   1.880   2.118   2.280   2.649   3.348 
+
+> summary(logit(mult.cpr[3, ]) - logit(mult.cpr[2, ]))
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+  1.287   1.472   1.621   1.755   1.998   2.576 
+
+> summary(logit(mult.cpr[4, ]) - logit(mult.cpr[3, ]))
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+  1.039   1.451   1.661   1.604   1.794   2.026 
+
+> diff(polr.fit4$zeta)
+     2|3      3|4      4|5 
+2.341570 1.736103 1.570825 
+
+> glm.fit1 <- glm(high ~ position + mins, family = binomial, 
++     data = players)
+
+> exp(cbind(coef(glm.fit1), confint.default(glm.fit1)))
+                           2.5 %    97.5 %
+(Intercept) 0.09875507 0.0434010 0.2247082
+positionGK  1.28386509 0.7037941 2.3420337
+positionMID 1.46569624 0.9693998 2.2160778
+positionFWD 1.43038049 0.8775205 2.3315561
+mins        1.81965404 1.3784282 2.4021133
+
+> max(cooks.distance(glm.fit1))
+[1] 0.01383898
+
+> groups <- cut(fitted(glm.fit1), quantile(fitted(glm.fit1), 
++     seq(0, 1, 0.1)), include.lowest = T)
+
+> cbind(observed = tapply(players$high, groups, sum), 
++     expected = round(tapply(fitted(glm.fit1), groups, sum), 1))
+              observed expected
+[0.131,0.256]       13     13.6
+(0.256,0.286]       14     16.8
+(0.286,0.31]        25     18.5
+(0.31,0.335]        24     20.0
+(0.335,0.361]       17     21.5
+(0.361,0.387]       20     23.1
+(0.387,0.412]       31     24.7
+(0.412,0.446]       18     26.6
+(0.446,0.502]       29     29.7
+(0.502,0.608]       37     33.3

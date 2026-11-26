@@ -23,10 +23,13 @@ cells <- as.data.frame(table(position = players$position, prev = players$prev, i
 ftable(xtabs(Freq ~ position + prev + injured, data = cells))
 
 #saturated model then drop terms one at a time
-loglin1 <- glm(Freq ~ position * prev * injured, family = poisson, data = cells) drop1(loglin1, test = "Chisq")
-loglin2 <- update(loglin1, . ~ . - position:prev:injured) drop1(loglin2, test = "Chisq")
+loglin1 <- glm(Freq ~ position * prev * injured, family = poisson, data = cells)
+drop1(loglin1, test = "Chisq")
+loglin2 <- update(loglin1, . ~ . - position:prev:injured)
+drop1(loglin2, test = "Chisq")
 #injury and position independent given previous injury
-loglin3 <- update(loglin2, . ~ . - position:injured) drop1(loglin3, test = "Chisq")
+loglin3 <- update(loglin2, . ~ . - position:injured)
+drop1(loglin3, test = "Chisq")
 1 - pchisq(loglin3$deviance, loglin3$df.residual)
 #observed and fitted counts
 cbind(cells, fitted = round(fitted(loglin3), 1))

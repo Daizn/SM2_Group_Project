@@ -1,0 +1,41 @@
+
+> matches <- read.csv("data/ashford_matches.csv")
+
+> matches$home_away <- factor(matches$home_away)
+
+> ashford_glm <- glm(goals_scored ~ home_away + opponent_rank, 
++     family = poisson, data = matches)
+
+> summary(ashford_glm)
+
+Call:
+glm(formula = goals_scored ~ home_away + opponent_rank, family = poisson, 
+    data = matches)
+
+Coefficients:
+              Estimate Std. Error z value Pr(>|z|)   
+(Intercept)   -0.89880    0.37052  -2.426  0.01528 * 
+home_awayHome  0.69315    0.27386   2.531  0.01137 * 
+opponent_rank  0.05435    0.01939   2.802  0.00507 **
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 64.844  on 45  degrees of freedom
+Residual deviance: 49.785  on 43  degrees of freedom
+AIC: 133.43
+
+Number of Fisher Scoring iterations: 5
+
+
+> 1 - pchisq(ashford_glm$deviance, ashford_glm$df.residual)
+[1] 0.221428
+
+> plot(fitted(ashford_glm), rstandard(ashford_glm), 
++     xlab = "Fitted values", ylab = "Standardised deviance residuals")
+
+> abline(h = 0, lty = 2)
+
+> plot(cooks.distance(ashford_glm), type = "h", xlab = "Match number", 
++     ylab = "Cook's distance")

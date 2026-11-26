@@ -1,0 +1,120 @@
+
+> players <- read.csv("data/league_players.csv", header = T)
+
+> players$position <- factor(players$position)
+
+> injury.glm <- glm(injured ~ training_load * position + 
++     prev_injuries + age + minutes_played + bmi, family = binomial, 
++     data = players)
+
+> injury.add <- update(injury.glm, . ~ . - training_load:position)
+
+> anova(injury.add, injury.glm, test = "Chisq")
+Analysis of Deviance Table
+
+Model 1: injured ~ training_load + position + prev_injuries + age + minutes_played + 
+    bmi
+Model 2: injured ~ training_load * position + prev_injuries + age + minutes_played + 
+    bmi
+  Resid. Df Resid. Dev Df Deviance Pr(>Chi)
+1       611     536.22                     
+2       608     535.62  3  0.60863   0.8945
+
+> drop1(injury.add, test = "Chisq")
+Single term deletions
+
+Model:
+injured ~ training_load + position + prev_injuries + age + minutes_played + 
+    bmi
+               Df Deviance    AIC     LRT  Pr(>Chi)    
+<none>              536.22 554.22                      
+training_load   1   543.20 559.20  6.9742 0.0082691 ** 
+position        3   538.55 550.55  2.3221 0.5083006    
+prev_injuries   1   567.09 583.09 30.8619 2.771e-08 ***
+age             1   549.97 565.97 13.7495 0.0002089 ***
+minutes_played  1   536.23 552.23  0.0020 0.9641653    
+bmi             1   536.53 552.53  0.3044 0.5811627    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> injury.fit <- glm(injured ~ training_load + prev_injuries + 
++     age, family = binomial, data = players)
+
+> anova(injury.fit, injury.add, test = "Chisq")
+Analysis of Deviance Table
+
+Model 1: injured ~ training_load + prev_injuries + age
+Model 2: injured ~ training_load + position + prev_injuries + age + minutes_played + 
+    bmi
+  Resid. Df Resid. Dev Df Deviance Pr(>Chi)
+1       616     539.27                     
+2       611     536.22  5   3.0458   0.6929
+
+> summary(injury.fit)
+
+Call:
+glm(formula = injured ~ training_load + prev_injuries + age, 
+    family = binomial, data = players)
+
+Coefficients:
+              Estimate Std. Error z value Pr(>|z|)    
+(Intercept)   -5.78861    0.85889  -6.740 1.59e-11 ***
+training_load  0.32005    0.11028   2.902 0.003705 ** 
+prev_injuries  0.51129    0.09112   5.611 2.01e-08 ***
+age            0.10533    0.02908   3.622 0.000292 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 594.71  on 619  degrees of freedom
+Residual deviance: 539.27  on 616  degrees of freedom
+AIC: 547.27
+
+Number of Fisher Scoring iterations: 5
+
+
+> mean(hatvalues(injury.fit))
+[1] 0.006451613
+
+> 4/nrow(players)
+[1] 0.006451613
+
+> sum(hatvalues(injury.fit) > 2 * 4/nrow(players))
+[1] 54
+
+> plot(cooks.distance(injury.fit), type = "h", xlab = "Obs. number", 
++     ylab = "Cook's distance")
+
+> max(cooks.distance(injury.fit))
+[1] 0.02545548
+
+> groups <- cut(fitted(injury.fit), quantile(fitted(injury.fit), 
++     seq(0, 1, 0.1)), include.lowest = T)
+
+> obs <- tapply(players$injured, groups, sum)
+
+> expd <- tapply(fitted(injury.fit), groups, sum)
+
+> n <- tapply(players$injured, groups, length)
+
+> cbind(n, observed = obs, expected = round(expd, 1))
+                 n observed expected
+[0.0303,0.0669] 63        8      3.3
+(0.0669,0.0895] 64        2      5.0
+(0.0895,0.11]   59        8      5.8
+(0.11,0.132]    62        7      7.5
+(0.132,0.154]   66        7      9.3
+(0.154,0.174]   62       11     10.2
+(0.174,0.218]   59        8     11.5
+(0.218,0.26]    61       11     14.4
+(0.26,0.369]    62       19     19.3
+(0.369,0.691]   62       34     28.8
+
+> X2 <- sum((obs - expd)^2/(expd * (1 - expd/n)))
+
+> X2
+[1] 14.91036
+
+> 1 - pchisq(X2, 8)
+[1] 0.06091198

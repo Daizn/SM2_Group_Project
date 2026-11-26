@@ -1,0 +1,54 @@
+
+> ashford_matches <- read.csv("data/ashford_matches.csv", 
++     header = T)
+
+> goals_scored <- ashford_matches$goals_scored
+
+> goals_conceded <- ashford_matches$goals_conceded
+
+> plot(goals_scored ~ goals_conceded, main = "Scored vs Conceded", 
++     xlab = "Conceded", ylab = "Scored")
+
+> goals_fit <- lm(goals_scored ~ goals_conceded)
+
+> summary(goals_fit)
+
+Call:
+lm(formula = goals_scored ~ goals_conceded)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-1.5517 -0.9529 -0.2523  0.4483  6.4483 
+
+Coefficients:
+               Estimate Std. Error t value Pr(>|t|)    
+(Intercept)      1.5517     0.3006   5.163 5.62e-06 ***
+goals_conceded  -0.2994     0.2632  -1.138    0.261    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 1.408 on 44 degrees of freedom
+Multiple R-squared:  0.02858,	Adjusted R-squared:  0.006498 
+F-statistic: 1.294 on 1 and 44 DF,  p-value: 0.2614
+
+
+> student_r <- rstudent(goals_fit)
+
+> plot(goals_fit$fitted, rstudent(goals_fit), main = "Studentised Residuals vs Fitted values", 
++     xlab = "Fitted Values", ylab = "Studentised Residuals")
+
+> abline(h = 0, lty = 2)
+
+> qqnorm(student_r)
+
+> qqline(student_r)
+
+> outliers <- which(abs(student_r) > 3)
+
+> plot(student_r, main = "Studentised Residuals by Observation", 
++     xlab = "Observation Number", ylab = "Studentised Residual")
+
+> abline(h = c(-3, 3), col = "red", lty = 2)
+
+> text(outliers, student_r[outliers], labels = outliers, 
++     pos = 1, col = "red")

@@ -1,0 +1,130 @@
+
+> players <- read.csv("data/league_players.csv", header = T)
+
+> matches <- read.csv("data/ashford_matches.csv", header = T)
+
+> dim(players)
+[1] 620   8
+
+> dim(matches)
+[1] 46  4
+
+> summary(players)
+     team             position              age        minutes_played
+ Length:620         Length:620         Min.   :17.00   Min.   : 105  
+ Class :character   Class :character   1st Qu.:22.00   1st Qu.:2025  
+ Mode  :character   Mode  :character   Median :25.00   Median :2544  
+                                       Mean   :25.06   Mean   :2540  
+                                       3rd Qu.:28.00   3rd Qu.:3058  
+                                       Max.   :36.00   Max.   :3960  
+ training_load   prev_injuries         bmi           injured      
+ Min.   :1.000   Min.   :0.0000   Min.   :19.00   Min.   :0.0000  
+ 1st Qu.:3.000   1st Qu.:0.0000   1st Qu.:22.57   1st Qu.:0.0000  
+ Median :3.000   Median :1.0000   Median :23.60   Median :0.0000  
+ Mean   :3.202   Mean   :0.9032   Mean   :23.52   Mean   :0.1855  
+ 3rd Qu.:4.000   3rd Qu.:1.0000   3rd Qu.:24.50   3rd Qu.:0.0000  
+ Max.   :5.000   Max.   :4.0000   Max.   :27.90   Max.   :1.0000  
+
+> summary(matches)
+  home_away          goals_scored   goals_conceded   opponent_rank  
+ Length:46          Min.   :0.000   Min.   :0.0000   Min.   : 1.00  
+ Class :character   1st Qu.:0.000   1st Qu.:0.0000   1st Qu.: 6.25  
+ Mode  :character   Median :1.000   Median :1.0000   Median :13.00  
+                    Mean   :1.304   Mean   :0.8261   Mean   :12.65  
+                    3rd Qu.:2.000   3rd Qu.:1.0000   3rd Qu.:18.75  
+                    Max.   :8.000   Max.   :3.0000   Max.   :24.00  
+
+> table(players$position)
+
+DEF FWD  GK MID 
+216 136  62 206 
+
+> table(players$training_load)
+
+  1   2   3   4   5 
+ 20 133 239 158  70 
+
+> table(players$injured)
+
+  0   1 
+505 115 
+
+> table(players$team)
+
+  Ashford United     Bramley Town    Casterwick FC Dunmore Athletic 
+              25               26               24               28 
+   Elwick Rovers    Ferndale City     Grantwick FC  Hartwell United 
+              24               28               27               27 
+     Ironside FC  Jarrow Athletic     Kelwick Town     Longton City 
+              24               26               25               25 
+    Moorfield FC   Norbury United      Oldham Vale  Penwick Rangers 
+              24               28               27               24 
+   Queensbury FC     Redwick Town    Stanwick City    Thornbury AFC 
+              26               24               24               25 
+     Ulverton FC   Vale Wanderers      Westgate FC   Yorwick United 
+              28               28               25               28 
+
+> players$position <- factor(players$position, levels = c("DEF", 
++     "GK", "MID", "FWD"))
+
+> boxplot(minutes_played ~ position, data = players, 
++     xlab = "Position", ylab = "Minutes played")
+
+> plot(players$age, players$minutes_played, xlab = "Age", 
++     ylab = "Minutes played")
+
+> mins.fit <- lm(minutes_played ~ position + age + bmi, 
++     data = players)
+
+> summary(mins.fit)
+
+Call:
+lm(formula = minutes_played ~ position + age + bmi, data = players)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-2009.93  -408.65    40.11   423.73  1705.40 
+
+Coefficients:
+             Estimate Std. Error t value Pr(>|t|)    
+(Intercept) 2658.4412   428.3619   6.206 1.00e-09 ***
+positionGK   624.5770    89.6824   6.964 8.51e-12 ***
+positionMID -304.2036    60.5845  -5.021 6.74e-07 ***
+positionFWD -604.0784    68.1510  -8.864  < 2e-16 ***
+age            0.8365     6.4703   0.129    0.897    
+bmi            1.3598    16.6180   0.082    0.935    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 621.9 on 614 degrees of freedom
+Multiple R-squared:  0.2391,	Adjusted R-squared:  0.2329 
+F-statistic: 38.59 on 5 and 614 DF,  p-value: < 2.2e-16
+
+
+> anova(mins.fit)
+Analysis of Variance Table
+
+Response: minutes_played
+           Df    Sum Sq  Mean Sq F value Pr(>F)    
+position    3  74613700 24871233 64.3125 <2e-16 ***
+age         1      6290     6290  0.0163 0.8986    
+bmi         1      2589     2589  0.0067 0.9348    
+Residuals 614 237448957   386725                   
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> plot(fitted(mins.fit), rstudent(mins.fit), xlab = "Fitted values", 
++     ylab = "Studentised residuals")
+
+> abline(h = 0)
+
+> qqnorm(rstudent(mins.fit))
+
+> qqline(rstudent(mins.fit))
+
+> rstudent(mins.fit)[abs(rstudent(mins.fit)) > 3]
+      43 
+-3.28321 
+
+> plot(cooks.distance(mins.fit), type = "h", xlab = "Obs. number", 
++     ylab = "Cook's distance")

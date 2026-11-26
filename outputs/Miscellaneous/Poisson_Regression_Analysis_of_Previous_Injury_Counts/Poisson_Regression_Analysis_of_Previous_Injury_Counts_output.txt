@@ -1,0 +1,82 @@
+
+> players <- read.csv("data/league_players.csv")
+
+> players$position <- factor(players$position)
+
+> table(players$prev_injuries)
+
+  0   1   2   3   4 
+295 171  94  39  21 
+
+> mean(players$prev_injuries)
+[1] 0.9032258
+
+> var(players$prev_injuries)
+[1] 1.176403
+
+> injury_count_glm <- glm(prev_injuries ~ training_load + 
++     age + minutes_played + bmi + position, family = poisson(link = "log"), 
++     data = players)
+
+> summary(injury_count_glm)
+
+Call:
+glm(formula = prev_injuries ~ training_load + age + minutes_played + 
+    bmi + position, family = poisson(link = "log"), data = players)
+
+Coefficients:
+                 Estimate Std. Error z value Pr(>|z|)  
+(Intercept)    -4.540e-01  7.594e-01  -0.598   0.5499  
+training_load   7.874e-02  4.350e-02   1.810   0.0703 .
+age             2.796e-03  1.098e-02   0.255   0.7989  
+minutes_played -5.034e-05  7.041e-05  -0.715   0.4746  
+bmi             6.609e-03  2.820e-02   0.234   0.8147  
+positionFWD     2.316e-02  1.220e-01   0.190   0.8495  
+positionGK      1.423e-01  1.517e-01   0.939   0.3480  
+positionMID    -6.469e-02  1.070e-01  -0.605   0.5452  
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 864.59  on 619  degrees of freedom
+Residual deviance: 859.33  on 612  degrees of freedom
+AIC: 1648.3
+
+Number of Fisher Scoring iterations: 5
+
+
+> dispersion <- sum(residuals(injury_count_glm, type = "pearson")^2)/injury_count_glm$df.residual
+
+> dispersion
+[1] 1.311725
+
+> injury_count_quasi <- glm(prev_injuries ~ training_load + 
++     age + minutes_played + bmi + position, family = quasipoisson(link = "log"), 
++     data = players)
+
+> summary(injury_count_quasi)
+
+Call:
+glm(formula = prev_injuries ~ training_load + age + minutes_played + 
+    bmi + position, family = quasipoisson(link = "log"), data = players)
+
+Coefficients:
+                 Estimate Std. Error t value Pr(>|t|)
+(Intercept)    -4.540e-01  8.697e-01  -0.522    0.602
+training_load   7.874e-02  4.982e-02   1.581    0.114
+age             2.796e-03  1.257e-02   0.222    0.824
+minutes_played -5.034e-05  8.064e-05  -0.624    0.533
+bmi             6.609e-03  3.230e-02   0.205    0.838
+positionFWD     2.316e-02  1.398e-01   0.166    0.868
+positionGK      1.423e-01  1.737e-01   0.819    0.413
+positionMID    -6.469e-02  1.225e-01  -0.528    0.598
+
+(Dispersion parameter for quasipoisson family taken to be 1.311807)
+
+    Null deviance: 864.59  on 619  degrees of freedom
+Residual deviance: 859.33  on 612  degrees of freedom
+AIC: NA
+
+Number of Fisher Scoring iterations: 5
+

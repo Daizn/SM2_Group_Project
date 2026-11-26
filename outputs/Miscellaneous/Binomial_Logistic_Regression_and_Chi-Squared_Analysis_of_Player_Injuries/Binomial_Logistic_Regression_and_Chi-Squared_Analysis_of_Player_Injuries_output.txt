@@ -1,0 +1,84 @@
+
+> players <- read.csv("data/league_players.csv")
+
+> players$position <- factor(players$position)
+
+> injury_glm <- glm(injured ~ training_load * position + 
++     prev_injuries + age + minutes_played + bmi, family = binomial(link = "logit"), 
++     data = players)
+
+> summary(injury_glm)
+
+Call:
+glm(formula = injured ~ training_load * position + prev_injuries + 
+    age + minutes_played + bmi, family = binomial(link = "logit"), 
+    data = players)
+
+Coefficients:
+                            Estimate Std. Error z value Pr(>|z|)    
+(Intercept)               -4.768e+00  2.001e+00  -2.382 0.017196 *  
+training_load              2.536e-01  1.947e-01   1.303 0.192647    
+positionFWD                5.397e-02  1.091e+00   0.049 0.960539    
+positionGK                 8.205e-01  1.309e+00   0.627 0.530818    
+positionMID               -4.256e-01  9.775e-01  -0.435 0.663292    
+prev_injuries              5.066e-01  9.204e-02   5.504 3.72e-08 ***
+age                        1.082e-01  2.944e-02   3.676 0.000237 ***
+minutes_played             3.492e-06  1.845e-04   0.019 0.984905    
+bmi                       -4.298e-02  7.224e-02  -0.595 0.551899    
+training_load:positionFWD  2.205e-03  3.067e-01   0.007 0.994265    
+training_load:positionGK  -6.380e-02  3.623e-01  -0.176 0.860226    
+training_load:positionMID  1.695e-01  2.775e-01   0.611 0.541257    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 594.71  on 619  degrees of freedom
+Residual deviance: 535.62  on 608  degrees of freedom
+AIC: 559.62
+
+Number of Fisher Scoring iterations: 5
+
+
+> exp(coef(injury_glm))
+              (Intercept)             training_load               positionFWD 
+              0.008494713               1.288673029               1.055451521 
+               positionGK               positionMID             prev_injuries 
+              2.271536091               0.653400801               1.659626853 
+                      age            minutes_played                       bmi 
+              1.114324486               1.000003492               0.957931485 
+training_load:positionFWD  training_load:positionGK training_load:positionMID 
+              1.002207069               0.938194994               1.184745508 
+
+> exp(confint(injury_glm))
+                                 2.5 %     97.5 %
+(Intercept)               0.0001600019  0.4150835
+training_load             0.8797983561  1.8950474
+positionFWD               0.1186602848  8.7132524
+positionGK                0.1561228449 27.5126453
+positionMID               0.0943894376  4.4221337
+prev_injuries             1.3868562320  1.9911649
+age                       1.0524542333  1.1814895
+minutes_played            0.9996422199  1.0003671
+bmi                       0.8311698848  1.1038439
+training_load:positionFWD 0.5514957381  1.8424979
+training_load:positionGK  0.4650296106  1.9415304
+training_load:positionMID 0.6887549018  2.0501794
+
+> injury_position <- table(players$position, players$injured)
+
+> injury_position
+     
+        0   1
+  DEF 182  34
+  FWD 111  25
+  GK   45  17
+  MID 167  39
+
+> chisq.test(injury_position)
+
+	Pearson's Chi-squared test
+
+data:  injury_position
+X-squared = 4.379, df = 3, p-value = 0.2233
+
