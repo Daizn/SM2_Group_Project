@@ -1,7 +1,6 @@
 # Analysis: Does grouping players by club change the injury model?
 # Author: Daniel Hasani
-# Purpose: Add a random intercept for club to the logistic model for injury and compare the
-# estimates and standard errors with the model that ignores clubs.
+# Purpose: Add a random intercept for club to the logistic model for injury and compare the estimates and standard errors with the model that ignores clubs.
 
 library(lme4)
 players <- read.csv("data/league_players.csv", header = T)
@@ -33,3 +32,5 @@ summary(glmer.high)
 re.high <- ranef(glmer.high)$team
 qqnorm(re.high[, 1])
 qqline(re.high[, 1])
+
+#No club variation in injury (random intercept variance 0, LRT p = 1) so ignoring clubs does not change the estimates

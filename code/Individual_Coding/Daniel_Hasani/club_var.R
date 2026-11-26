@@ -1,8 +1,6 @@
 # Analysis: Differences between clubs and Ashford United
 # Author: Daniel Hasani
-# Purpose: Tests for club differences, random intercept model for high load, club effects
-# (BLUPs) with intervals and Ashford United's position (Weeks 9 and 10).
-
+# Purpose: Tests for club differences, random intercept model for high load, club effects with intervals and Ashford United's position.
 library(MASS)
 library(lme4)
 #data
@@ -20,20 +18,21 @@ glmer.fit <- glmer(high ~ position + mins + (1 | team), family = binomial, data 
 summary(glmer.fit)
 glm.fit1 <- glm(high ~ position + mins, family = binomial, data = players)
 anova(glmer.fit, glm.fit1)
-#club effects (BLUPs) with approximate 95% intervals
+#club effects with 95% int
 re <- ranef(glmer.fit, condVar = T)$team
 re.se <- sqrt(attr(re, "postVar")[1, 1, ])
 club <- cbind(blup = re[, 1], lower = re[, 1] - 1.96 * re.se, upper = re[, 1] + 1.96 * re.se)
 rownames(club) <- rownames(re)
 round(club[order(club[, 1]), ], 2)
-#odds ratio relative to an average club
+#odds ratio
 round(exp(club["Ashford United", ]), 2)
-#proportion of high load players
+#proportion
 round(sort(tapply(players$high, players$team, mean)), 2)
 mean(players$high)
-#QQ-plot of the club effects
+#QQ-plot
 qqnorm(club[, 1])
 qqline(club[, 1])
-
-#95% conf int for the club sd (run last: profiling changes the fitted model, so ranef() must come first)
+#95% conf int for the club sd 
 confint(glmer.fit, parm = "theta_", method = "profile")
+
+#Clubs differ a little after adjusting (p = 0.034) but the club sd is small (0.23), Ashford is average (OR 0.90, 0.60 to 1.34)

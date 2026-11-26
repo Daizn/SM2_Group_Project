@@ -1,0 +1,153 @@
+
+> players <- read.csv("data/league_players.csv", header = T)
+
+> players$position <- factor(players$position, levels = c("DEF", 
++     "GK", "MID", "FWD"))
+
+> players$prev <- ifelse(players$prev_injuries >= 1, 
++     "Yes", "No")
+
+> inj.prev <- table(players$prev, players$injured)
+
+> inj.prev
+     
+        0   1
+  No  263  32
+  Yes 242  83
+
+> prop.table(inj.prev, 1)
+     
+              0         1
+  No  0.8915254 0.1084746
+  Yes 0.7446154 0.2553846
+
+> chisq.test(inj.prev, correct = F)
+
+	Pearson's Chi-squared test
+
+data:  inj.prev
+X-squared = 22.091, df = 1, p-value = 2.601e-06
+
+
+> inj.pos <- table(players$position, players$injured)
+
+> inj.pos
+     
+        0   1
+  DEF 182  34
+  GK   45  17
+  MID 167  39
+  FWD 111  25
+
+> chisq.test(inj.pos, correct = F)
+
+	Pearson's Chi-squared test
+
+data:  inj.pos
+X-squared = 4.379, df = 3, p-value = 0.2233
+
+
+> prev.pos <- table(players$position, players$prev)
+
+> prev.pos
+     
+       No Yes
+  DEF  94 122
+  GK   33  29
+  MID 108  98
+  FWD  60  76
+
+> chisq.test(prev.pos, correct = F)
+
+	Pearson's Chi-squared test
+
+data:  prev.pos
+X-squared = 4.8151, df = 3, p-value = 0.1858
+
+
+> (inj.prev[2, 2] * inj.prev[1, 1])/(inj.prev[2, 1] * 
++     inj.prev[1, 2])
+[1] 2.818827
+
+> cells <- as.data.frame(table(position = players$position, 
++     prev = players$prev, injured = players$injured))
+
+> ftable(xtabs(Freq ~ position + prev + injured, data = cells))
+              injured  0  1
+position prev              
+DEF      No           86  8
+         Yes          96 26
+GK       No           25  8
+         Yes          20  9
+MID      No           98 10
+         Yes          69 29
+FWD      No           54  6
+         Yes          57 19
+
+> loglin1 <- glm(Freq ~ position * prev * injured, family = poisson, 
++     data = cells)
+
+> drop1(loglin1, test = "Chisq")
+Single term deletions
+
+Model:
+Freq ~ position * prev * injured
+                      Df Deviance    AIC    LRT Pr(>Chi)
+<none>                     0.0000 113.67                
+position:prev:injured  3   2.3803 110.05 2.3803   0.4973
+
+> loglin2 <- update(loglin1, . ~ . - position:prev:injured)
+
+> drop1(loglin2, test = "Chisq")
+Single term deletions
+
+Model:
+Freq ~ position + prev + injured + position:prev + position:injured + 
+    prev:injured
+                 Df Deviance    AIC     LRT Pr(>Chi)    
+<none>                2.3803 110.05                     
+position:prev     3   8.8098 110.47  6.4295  0.09248 .  
+position:injured  3   8.1003 109.77  5.7200  0.12606    
+prev:injured      1  26.8369 132.50 24.4567  7.6e-07 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> loglin3 <- update(loglin2, . ~ . - position:injured)
+
+> drop1(loglin3, test = "Chisq")
+Single term deletions
+
+Model:
+Freq ~ position + prev + injured + position:prev + prev:injured
+              Df Deviance    AIC     LRT  Pr(>Chi)    
+<none>             8.1003 109.77                      
+position:prev  3  12.9185 108.58  4.8183    0.1856    
+prev:injured   1  30.9457 130.61 22.8454 1.756e-06 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> 1 - pchisq(loglin3$deviance, loglin3$df.residual)
+[1] 0.2308487
+
+> cbind(cells, fitted = round(fitted(loglin3), 1))
+   position prev injured Freq fitted
+1       DEF   No       0   86   83.8
+2        GK   No       0   25   29.4
+3       MID   No       0   98   96.3
+4       FWD   No       0   54   53.5
+5       DEF  Yes       0   96   90.8
+6        GK  Yes       0   20   21.6
+7       MID  Yes       0   69   73.0
+8       FWD  Yes       0   57   56.6
+9       DEF   No       1    8   10.2
+10       GK   No       1    8    3.6
+11      MID   No       1   10   11.7
+12      FWD   No       1    6    6.5
+13      DEF  Yes       1   26   31.2
+14       GK  Yes       1    9    7.4
+15      MID  Yes       1   29   25.0
+16      FWD  Yes       1   19   19.4
+
+> exp(coef(loglin3)["prevYes:injured1"])
+prevYes:injured1 
+        2.818827 

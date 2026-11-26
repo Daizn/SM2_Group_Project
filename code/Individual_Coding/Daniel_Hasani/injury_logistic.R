@@ -1,7 +1,6 @@
 # Author: Daniel Hasani
 # Purpose: Investigate factors associated with player injury.
-# Analysis: Does age, previous injury history, training load, minutes played,BMI or playing position relate to whether a player is injured? 
-# Also check whether training load's association with injury varies by position, and whether injury status is associated with position.
+# Analysis: Does age, previous injury history, training load, minutes played,BMI or playing position relate to whether a player is injured? Also check training load's association with injury varies by position, and whether injury status is associated with position.
 players <- read.csv("data/league_players.csv")
 players$position <- factor(players$position)
 # Logistic regression with interaction between training load and position
@@ -17,5 +16,4 @@ injury_position <- table(players$position, players$injured)
 injury_position
 chisq.test(injury_position)
 
-#Age and previous injuries were associated with injury status
-# Position and injury status were not significantly associated (p = 0.223)
+#Age and previous injuries associated with injury, position not associated with injury (p = 0.223)
