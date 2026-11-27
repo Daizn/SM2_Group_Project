@@ -1,0 +1,107 @@
+
+> library(MASS)
+
+> players <- read.csv("data/league_players.csv", header = T)
+
+> players$position <- factor(players$position, levels = c("DEF", 
++     "GK", "MID", "FWD"))
+
+> players$mins <- players$minutes_played/1000
+
+> boxplot(bmi ~ position, data = players, xlab = "Position", 
++     ylab = "BMI")
+
+> players$age_group <- cut(players$age, breaks = quantile(players$age, 
++     c(0, 1/3, 2/3, 1)), include.lowest = T)
+
+> interaction.plot(players$age_group, players$position, 
++     players$bmi, xlab = "Age group", ylab = "Mean BMI", trace.label = "Position")
+
+> bmi.int <- lm(bmi ~ position * age, data = players)
+
+> bmi.add <- lm(bmi ~ position + age, data = players)
+
+> anova(bmi.add, bmi.int)
+Analysis of Variance Table
+
+Model 1: bmi ~ position + age
+Model 2: bmi ~ position * age
+  Res.Df    RSS Df Sum of Sq     F Pr(>F)
+1    615 1400.4                          
+2    612 1391.5  3    8.9014 1.305 0.2718
+
+> F.int <- ((deviance(bmi.add) - deviance(bmi.int))/3)/(deviance(bmi.int)/df.residual(bmi.int))
+
+> 1 - pf(F.int, 3, df.residual(bmi.int))
+[1] 0.2718244
+
+> bmi.full <- lm(bmi ~ position + age + mins + prev_injuries, 
++     data = players)
+
+> drop1(bmi.full, test = "F")
+Single term deletions
+
+Model:
+bmi ~ position + age + mins + prev_injuries
+              Df Sum of Sq    RSS    AIC F value Pr(>F)
+<none>                     1400.3 519.14               
+position       3    6.4446 1406.8 515.98  0.9404 0.4207
+age            1    0.6613 1401.0 517.43  0.2895 0.5907
+mins           1    0.0158 1400.3 517.14  0.0069 0.9338
+prev_injuries  1    0.0376 1400.4 517.15  0.0165 0.8980
+
+> bmi.fit <- update(bmi.full, . ~ . - mins - prev_injuries - 
++     age)
+
+> drop1(bmi.fit, test = "F")
+Single term deletions
+
+Model:
+bmi ~ position
+         Df Sum of Sq    RSS    AIC F value Pr(>F)
+<none>                1401.0 513.45               
+position  3    7.1398 1408.2 510.60  1.0464 0.3715
+
+> sum(hatvalues(bmi.fit) > 2 * mean(hatvalues(bmi.fit)))
+[1] 62
+
+> rstudent(bmi.fit)[abs(rstudent(bmi.fit)) > 3]
+        3 
+-3.028222 
+
+> par(mfrow = c(1, 2))
+
+> plot(fitted(bmi.fit), rstudent(bmi.fit), xlab = "Fitted values", 
++     ylab = "Studentised residuals")
+
+> abline(h = 0, lty = 2)
+
+> qqnorm(rstudent(bmi.fit))
+
+> qqline(rstudent(bmi.fit))
+
+> par(mfrow = c(1, 1))
+
+> plot(cooks.distance(bmi.fit), type = "h", xlab = "Obs. number", 
++     ylab = "Cook's distance")
+
+> bc <- boxcox(bmi.full, lambda = seq(-3, 4, 0.05))
+
+> bc$x[which.max(bc$y)]
+[1] 1.4
+
+> new.data <- data.frame(position = levels(players$position))
+
+> predict(bmi.fit, new.data, interval = "confidence")
+       fit      lwr      upr
+1 23.52639 23.32487 23.72790
+2 23.33065 22.95451 23.70678
+3 23.45825 23.25190 23.66460
+4 23.69412 23.44016 23.94808
+
+> predict(bmi.fit, new.data, interval = "prediction")
+       fit      lwr      upr
+1 23.52639 20.55788 26.49490
+2 23.33065 20.34520 26.31609
+3 23.45825 20.48941 26.42709
+4 23.69412 20.72159 26.66665

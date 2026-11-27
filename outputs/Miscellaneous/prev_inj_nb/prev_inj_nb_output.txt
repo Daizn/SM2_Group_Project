@@ -1,0 +1,157 @@
+
+> library(MASS)
+
+> players <- read.csv("data/league_players.csv", header = T)
+
+> players$position <- factor(players$position, levels = c("DEF", 
++     "GK", "MID", "FWD"))
+
+> players$mins <- players$minutes_played/1000
+
+> mean(players$prev_injuries)
+[1] 0.9032258
+
+> var(players$prev_injuries)
+[1] 1.176403
+
+> pois.fit <- glm(prev_injuries ~ age + training_load + 
++     position + mins + bmi, family = poisson, data = players)
+
+> sum(residuals(pois.fit, type = "pearson")^2)/df.residual(pois.fit)
+[1] 1.311725
+
+> quasi.fit <- update(pois.fit, family = quasipoisson)
+
+> nb.fit <- glm.nb(prev_injuries ~ age + training_load + 
++     position + mins + bmi, data = players)
+
+> summary(nb.fit)
+
+Call:
+glm.nb(formula = prev_injuries ~ age + training_load + position + 
+    mins + bmi, data = players, init.theta = 2.550668074, link = log)
+
+Coefficients:
+               Estimate Std. Error z value Pr(>|z|)
+(Intercept)   -0.460136   0.882834  -0.521    0.602
+age            0.003059   0.012783   0.239    0.811
+training_load  0.080414   0.050691   1.586    0.113
+positionGK     0.142894   0.178307   0.801    0.423
+positionMID   -0.069439   0.123952  -0.560    0.575
+positionFWD    0.015861   0.142564   0.111    0.911
+mins          -0.051765   0.081960  -0.632    0.528
+bmi            0.006643   0.032827   0.202    0.840
+
+(Dispersion parameter for Negative Binomial(2.5507) family taken to be 1)
+
+    Null deviance: 669.81  on 619  degrees of freedom
+Residual deviance: 665.87  on 612  degrees of freedom
+AIC: 1625.9
+
+Number of Fisher Scoring iterations: 1
+
+
+              Theta:  2.551 
+          Std. Err.:  0.660 
+
+ 2 x log-likelihood:  -1607.915 
+
+> round(cbind(poisson = sqrt(diag(vcov(pois.fit))), 
++     quasi = sqrt(diag(vcov(quasi.fit))), negbin = sqrt(diag(vcov(nb.fit)))), 
++     3)
+              poisson quasi negbin
+(Intercept)     0.759 0.870  0.883
+age             0.011 0.013  0.013
+training_load   0.043 0.050  0.051
+positionGK      0.152 0.174  0.178
+positionMID     0.107 0.122  0.124
+positionFWD     0.122 0.140  0.143
+mins            0.070 0.081  0.082
+bmi             0.028 0.032  0.033
+
+> drop1(pois.fit, test = "Chisq")
+Single term deletions
+
+Model:
+prev_injuries ~ age + training_load + position + mins + bmi
+              Df Deviance    AIC    LRT Pr(>Chi)  
+<none>             859.33 1648.3                  
+age            1   859.39 1646.3 0.0649  0.79898  
+training_load  1   862.60 1649.5 3.2745  0.07037 .
+position       3   861.19 1644.1 1.8625  0.60143  
+mins           1   859.84 1646.8 0.5108  0.47481  
+bmi            1   859.38 1646.3 0.0549  0.81469  
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> drop1(quasi.fit, test = "F")
+Single term deletions
+
+Model:
+prev_injuries ~ age + training_load + position + mins + bmi
+              Df Deviance F value Pr(>F)
+<none>             859.33               
+age            1   859.39  0.0462 0.8299
+training_load  1   862.60  2.3320 0.1273
+position       3   861.19  0.4421 0.7229
+mins           1   859.84  0.3638 0.5467
+bmi            1   859.38  0.0391 0.8433
+
+> drop1(nb.fit, test = "Chisq")
+Single term deletions
+
+Model:
+prev_injuries ~ age + training_load + position + mins + bmi
+              Df Deviance    AIC     LRT Pr(>Chi)
+<none>             665.87 1623.9                 
+age            1   665.92 1622.0 0.05507   0.8145
+training_load  1   668.33 1624.4 2.46334   0.1165
+position       3   667.27 1619.3 1.40149   0.7052
+mins           1   666.26 1622.3 0.39563   0.5294
+bmi            1   665.91 1622.0 0.04171   0.8382
+
+> AIC(pois.fit, nb.fit)
+         df      AIC
+pois.fit  8 1648.277
+nb.fit    9 1625.915
+
+> 1 - pchisq(2 * (logLik(nb.fit) - logLik(pois.fit)), 
++     1)
+'log Lik.' 7.986331e-07 (df=9)
+
+> k <- 0:4
+
+> expd <- cbind(observed = as.vector(table(players$prev_injuries)), 
++     poisson = sapply(k, function(x) sum(dpois(x, fitted(pois.fit)))), 
++     negbin = sapply(k, function(x) sum(dnbinom(x, mu = fitted(nb.fit), 
++         size = nb.fit$theta))))
+
+> round(expd, 1)
+     observed poisson negbin
+[1,]      295   252.2  287.0
+[2,]      171   225.9  190.2
+[3,]       94   102.1   88.2
+[4,]       39    31.1   35.1
+[5,]       21     7.2   12.9
+
+> barplot(t(expd), beside = T, names.arg = k, legend.text = colnames(expd), 
++     xlab = "Previous injuries", ylab = "Players")
+
+> groups <- cut(fitted(nb.fit), quantile(fitted(nb.fit), 
++     seq(0, 1, 0.1)), include.lowest = T)
+
+> m <- tapply(players$prev_injuries, groups, mean)
+
+> v <- tapply(players$prev_injuries, groups, var)
+
+> plot(m, v, xlab = "Group mean", ylab = "Group variance", 
++     ylim = c(0, max(v)))
+
+> curve(x * 1, add = T, lty = 2)
+
+> curve(x + x^2/nb.fit$theta, add = T)
+
+> plot(fitted(nb.fit), rstandard(nb.fit), xlab = "Fitted values", 
++     ylab = "Standardised deviance residuals")
+
+> abline(h = 0, lty = 2)
