@@ -1,6 +1,6 @@
 # Analysis: Contingency tables - position, minutes played and high training load
 # Author: Daniel Hasani
-# Purpose: Chi-squared tests and marginal vs adjusted odds ratios to show how minutes played changes the position-load association.
+# Purpose: Chi-squared tests and marginal vs adjusted odds ratios to show how minutes played changes position-load association.
 
 #data
 players <- read.csv("data/league_players.csv", header = T)

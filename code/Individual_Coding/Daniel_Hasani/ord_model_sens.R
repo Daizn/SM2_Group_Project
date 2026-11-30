@@ -1,6 +1,6 @@
 # Analysis: Sensitivity checks for the ordinal model of training load
 # Author: Daniel Hasani
-# Purpose: Check whether the proportional odds model changes when the sparse level 1 is merged with level 2, and compare the effects at each cut-off of training load.
+# Purpose: Check whether the proportional odds model changes when the sparse level 1 is merged with level 2, and compare effects at each cut-off of training load.
 library(MASS)
 players <- read.csv("data/league_players.csv", header = T)
 players$position <- factor(players$position, levels = c("DEF", "GK", "MID", "FWD"))

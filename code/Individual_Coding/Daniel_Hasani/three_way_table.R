@@ -1,6 +1,5 @@
 # Analysis: Contingency tables for injury, previous injury and position
 # Author: Daniel Hasani
-# Purpose: Two-way chi-squared tests, then log-linear models for the three-way table to see which associations are needed.
 players <- read.csv("data/league_players.csv", header = T)
 players$position <- factor(players$position, levels = c("DEF", "GK", "MID", "FWD"))
 players$prev <- ifelse(players$prev_injuries >= 1, "Yes", "No")

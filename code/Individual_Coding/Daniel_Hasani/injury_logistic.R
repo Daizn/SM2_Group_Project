@@ -16,4 +16,4 @@ injury_position <- table(players$position, players$injured)
 injury_position
 chisq.test(injury_position)
 
-#Age and previous injuries associated with injury, position not associated with injury (p = 0.223)
+#Age and previous injuries associated with injury, position not associated with injury (p = 0.223).

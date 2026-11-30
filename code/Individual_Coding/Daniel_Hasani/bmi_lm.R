@@ -1,6 +1,6 @@
 # Analysis: Linear model for BMI with an interaction, transformation and prediction
 # Author: Daniel Hasani
-# Purpose: interaction F-test, selection by F-tests, diagnostics, Box-Cox and prediction intervals for BMI.
+# Purpose: Interaction F-test, selection by F-tests, diagnostics, Box-Cox and prediction intervals for BMI.
 library(MASS)
 players <- read.csv("data/league_players.csv", header = T)
 players$position <- factor(players$position, levels = c("DEF", "GK", "MID", "FWD"))
