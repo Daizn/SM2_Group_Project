@@ -1,0 +1,112 @@
+
+> library(survival)
+
+> matches <- read.csv("data/ashford_matches.csv", header = T)
+
+> matches$home <- ifelse(matches$home_away == "Home", 
++     1, 0)
+
+> matches$win <- ifelse(matches$goals_scored > matches$goals_conceded, 
++     1, 0)
+
+> table(table(matches$opponent_rank, matches$home))
+
+ 1 
+46 
+
+> pairs <- merge(matches[matches$home == 1, ], matches[matches$home == 
++     0, ], by = "opponent_rank", suffixes = c(".h", ".a"))
+
+> tab <- table(home = pairs$win.h, away = pairs$win.a)
+
+> tab
+    away
+home  0  1
+   0  5  3
+   1 11  4
+
+> mcnemar.test(tab)
+
+	McNemar's Chi-squared test with continuity correction
+
+data:  tab
+McNemar's chi-squared = 3.5, df = 1, p-value = 0.06137
+
+
+> mcnemar.test(tab, correct = F)
+
+	McNemar's Chi-squared test
+
+data:  tab
+McNemar's chi-squared = 4.5714, df = 1, p-value = 0.03251
+
+
+> binom.test(tab["1", "0"], tab["1", "0"] + tab["0", 
++     "1"])
+
+	Exact binomial test
+
+data:  tab["1", "0"] and tab["1", "0"] + tab["0", "1"]
+number of successes = 11, number of trials = 14, p-value = 0.05737
+alternative hypothesis: true probability of success is not equal to 0.5
+95 percent confidence interval:
+ 0.4920243 0.9534207
+sample estimates:
+probability of success 
+             0.7857143 
+
+
+> clr.fit <- clogit(win ~ home + strata(opponent_rank), 
++     data = matches)
+
+> summary(clr.fit)
+Call:
+coxph(formula = Surv(rep(1, 46L), win) ~ home + strata(opponent_rank), 
+    data = matches, method = "exact")
+
+  n= 46, number of events= 22 
+
+       coef exp(coef) se(coef)     z Pr(>|z|)  
+home 1.2993    3.6667   0.6513 1.995   0.0461 *
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+     exp(coef) exp(-coef) lower .95 upper .95
+home     3.667     0.2727     1.023     13.14
+
+Concordance= 0.786  (se = 0.155 )
+Likelihood ratio test= 4.86  on 1 df,   p=0.03
+Wald test            = 3.98  on 1 df,   p=0.05
+Score (logrank) test = 4.57  on 1 df,   p=0.03
+
+
+> glm.fit <- glm(win ~ home + opponent_rank, family = binomial, 
++     data = matches)
+
+> exp(cbind(coef(glm.fit), confint.default(glm.fit)))
+                             2.5 %     97.5 %
+(Intercept)   0.1326474 0.02546551  0.6909474
+home          4.8887435 1.31271846 18.2063514
+opponent_rank 1.0924428 0.99284044  1.2020374
+
+> summary(clogit(win ~ home + strata(opponent_rank), 
++     data = matches[-8, ]))
+Call:
+coxph(formula = Surv(rep(1, 45L), win) ~ home + strata(opponent_rank), 
+    data = matches[-8, ], method = "exact")
+
+  n= 45, number of events= 21 
+
+       coef exp(coef) se(coef)     z Pr(>|z|)  
+home 1.2993    3.6667   0.6513 1.995   0.0461 *
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+     exp(coef) exp(-coef) lower .95 upper .95
+home     3.667     0.2727     1.023     13.14
+
+Concordance= 0.786  (se = 0.155 )
+Likelihood ratio test= 4.86  on 1 df,   p=0.03
+Wald test            = 3.98  on 1 df,   p=0.05
+Score (logrank) test = 4.57  on 1 df,   p=0.03
+

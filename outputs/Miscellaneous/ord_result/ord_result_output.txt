@@ -1,0 +1,130 @@
+
+> library(MASS)
+
+> library(nnet)
+
+> matches <- read.csv("data/ashford_matches.csv", header = T)
+
+> matches$home <- ifelse(matches$home_away == "Home", 
++     1, 0)
+
+> matches$result <- factor(sign(matches$goals_scored - 
++     matches$goals_conceded), levels = -1:1, labels = c("Loss", 
++     "Draw", "Win"), ordered = T)
+
+> table(matches$home_away, matches$result)
+      
+       Loss Draw Win
+  Away   10    6   7
+  Home    3    5  15
+
+> polr.fit <- polr(result ~ home + opponent_rank, data = matches, 
++     Hess = T)
+
+> drop1(polr.fit, test = "Chisq")
+Single term deletions
+
+Model:
+result ~ home + opponent_rank
+              Df    AIC    LRT Pr(>Chi)   
+<none>           90.873                   
+home           1 96.498 7.6252 0.005756 **
+opponent_rank  1 95.816 6.9433 0.008414 **
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> anova(polr.fit, update(polr.fit, . ~ . + home:opponent_rank))
+Likelihood ratio tests of ordinal regression models
+
+Response: result
+                                      Model Resid. df Resid. Dev   Test    Df
+1                      home + opponent_rank        42   82.87258             
+2 home + opponent_rank + home:opponent_rank        41   82.59737 1 vs 2     1
+   LR stat.   Pr(Chi)
+1                    
+2 0.2752168 0.5998536
+
+> b <- summary(polr.fit)$coef[1:2, ]
+
+> round(exp(cbind(b[, 1], b[, 1] - 1.96 * b[, 2], b[, 
++     1] + 1.96 * b[, 2])), 2)
+              [,1] [,2]  [,3]
+home          5.25 1.54 17.94
+opponent_rank 1.13 1.03  1.23
+
+> mult.fit <- multinom(result ~ home + opponent_rank, 
++     data = matches)
+# weights:  12 (6 variable)
+initial  value 50.536165 
+iter  10 value 40.557437
+final  value 40.557437 
+converged
+
+> c(polr = AIC(polr.fit), multinomial = AIC(mult.fit))
+       polr multinomial 
+   90.87258    93.11487 
+
+> exp(coef(glm(result >= "Draw" ~ home + opponent_rank, 
++     family = binomial, data = matches)))
+  (Intercept)          home opponent_rank 
+    0.1773967     7.4664629     1.1774370 
+
+> exp(coef(glm(result >= "Win" ~ home + opponent_rank, 
++     family = binomial, data = matches)))
+  (Intercept)          home opponent_rank 
+    0.1326474     4.8887435     1.0924428 
+
+> new.data <- expand.grid(home = 0:1, opponent_rank = c(4, 
++     12, 20))
+
+> cbind(new.data, round(predict(polr.fit, new.data, 
++     type = "probs"), 2))
+  home opponent_rank Loss Draw  Win
+1    0             4 0.67 0.21 0.12
+2    1             4 0.28 0.31 0.41
+3    0            12 0.44 0.30 0.26
+4    1            12 0.13 0.23 0.64
+5    0            20 0.23 0.30 0.47
+6    1            20 0.06 0.12 0.82
+
+> polr.fit8 <- update(polr.fit, data = matches[-8, ])
+
+> exp(cbind(all = coef(polr.fit), no8 = coef(polr.fit8)))
+                   all      no8
+home          5.252921 5.087180
+opponent_rank 1.125230 1.121442
+
+> drop1(polr.fit8, test = "Chisq")
+Single term deletions
+
+Model:
+result ~ home + opponent_rank
+              Df    AIC    LRT Pr(>Chi)   
+<none>           90.612                   
+home           1 95.890 7.2784 0.006979 **
+opponent_rank  1 94.951 6.3394 0.011808 * 
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+> pois.fit <- glm(goals_scored ~ home + opponent_rank, 
++     family = poisson, data = matches)
+
+> pois.fit8 <- update(pois.fit, data = matches[-8, ])
+
+> exp(cbind(all = coef(pois.fit), no8 = coef(pois.fit8)))
+                    all       no8
+(Intercept)   0.4070565 0.5536416
+home          2.0000000 1.7055243
+opponent_rank 1.0558519 1.0340796
+
+> summary(pois.fit)$coef
+                 Estimate Std. Error   z value    Pr(>|z|)
+(Intercept)   -0.89880321 0.37052137 -2.425780 0.015275542
+home           0.69314718 0.27386094  2.531019 0.011373176
+opponent_rank  0.05434793 0.01939448  2.802237 0.005074965
+
+> summary(pois.fit8)$coef
+                 Estimate Std. Error   z value   Pr(>|z|)
+(Intercept)   -0.59123771 0.37042214 -1.596119 0.11046229
+home           0.53387254 0.28535172  1.870928 0.06135505
+opponent_rank  0.03351179 0.02068178  1.620353 0.10515646
