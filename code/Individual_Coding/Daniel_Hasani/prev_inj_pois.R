@@ -14,9 +14,7 @@ injury_count_glm <- glm(prev_injuries ~ training_load + age + minutes_played + b
 
 summary(injury_count_glm)
 #overdispersion
-dispersion <- sum(
-  residuals(injury_count_glm, type = "pearson")^2
-) / injury_count_glm$df.residual
+dispersion <- sum(residuals(injury_count_glm, type = "pearson")^2) / injury_count_glm$df.residual
 
 dispersion
 #quasi poisson model

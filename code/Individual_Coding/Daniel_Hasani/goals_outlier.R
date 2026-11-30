@@ -1,6 +1,6 @@
 # Analysis: Goals scored vs goals conceded
 # Author: Daniel Hasani
-# Purpose: Explore the relationship between goals scored and goals conceded and investigate potential outliers.
+# Purpose: Explore relationship between goals scored and goals conceded and investigate potential outliers.
 
 
 ashford_matches <- read.csv('data/ashford_matches.csv', header = T)
