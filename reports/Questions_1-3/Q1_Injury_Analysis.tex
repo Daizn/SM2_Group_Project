@@ -1,0 +1,25 @@
+% Include this file with \input{Q1_Injury_Analysis} after the Q1 exploratory analysis.
+% The previous-injury interval uses the same Wald method as the load intervals.
+% To print it in the R appendix: round(exp(c(coef(model_int)["prev_injuries"], confint.default(model_int, "prev_injuries"))), 2)
+\subsubsection*{Training load and injury at different ages}
+
+We used logistic regression because the outcome was whether each of the 620 players was injured during the 2023/24 season. Our first model accounted for previous injuries and assumed that a one-point increase in training load (on a scale of 1 to 5) meant the same change in injury odds at every age. Letting that change depend on age improved the fit. AIC fell from 547.27 to 535.30 (likelihood-ratio test, $\chi^2(1)=13.97$, $p<0.001$). Adding a second interaction between load and injury history lowered AIC by only 1.52 points, so we kept just the interaction with age.
+
+\begin{table}[htbp]
+\centering
+\caption{Odds ratios for a one-point increase in training load at three ages.}
+\label{tab:q1-load-odds}
+\begin{tabular}{@{}lrr@{}}
+\hline
+\textbf{Age (years)} & \textbf{Odds ratio} & \textbf{95\% confidence interval} \\
+\hline
+22 & 0.89 & 0.65--1.22 \\
+26 & 1.39 & 1.11--1.74 \\
+30 & 2.17 & 1.54--3.05 \\
+\hline
+\end{tabular}
+\end{table}
+
+For two 30-year-olds with the same injury history, the player training at level 4 had just over twice the estimated injury odds of the player at level 3. At age 22, the confidence interval included both lower and higher odds for that same comparison. Among players of the same age and training load, each additional previous injury was associated with 69\% higher injury odds (odds ratio 1.69, 95\% CI 1.41--2.03).
+
+The age pattern was similar when we accounted for differences between clubs and when we left out the five most influential players. The fit was uneven across ten groups of predicted risk (goodness-of-fit test, $p=0.018$). In the lowest-risk group, eight of 62 players were injured, compared with 3.4 expected. Coaches may already have adjusted training for players they considered at risk, so these data cannot tell us whether reducing a player's load would prevent injury.
