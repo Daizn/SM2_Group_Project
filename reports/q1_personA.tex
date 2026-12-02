@@ -1,0 +1,65 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{amsmath}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\pagestyle{empty}
+
+\begin{document}
+
+{\large\bfseries Question 1: Training load, age and injury (Person A section)}
+
+\textbf{Data and exploratory analysis.} All 620 players from 24 clubs are used
+(no missing values; 115 injured, 18.5\%). Injury rates rise with age
+(11.9\%, 16.7\% and 25.7\% for $\leq$22, 23--26 and 27+) and are higher under
+high load (training load 4--5: 25.9\% against 14.3\%; Figure~1). The load gap
+depends on age: high load has a lower injury rate in players aged $\leq$22
+(9.6\% against 13.0\%) but a much higher one in those aged 27+ (39.3\% against
+16.0\%).
+
+% Figure 1 (injury rate by age band and load group) to be added later
+
+\textbf{Contingency tables and alternative models.} Ignoring age, high load has
+2.09 times the odds of injury (95\% CI 1.39, 3.16). The odds ratio rises with
+age (Table~1), and a common odds ratio is rejected (Woolf
+$\chi^2 = 6.30$, 2 df, $p = 0.043$). Among additive logistic models, a
+high-load indicator has the lowest AIC (544.5, against 547.3 for load as a
+number and 549.1 as a factor), and an age band $\times$ high-load interaction
+is supported (LRT $p = 0.029$). The Mantel--Haenszel common odds ratio, which
+combines the three age bands, is 2.01 ($p = 0.001$), but it hides the
+difference between them.
+
+\begin{table}[h]
+\centering
+\caption*{Table 1: Odds ratios (95\% CI) of injury, high vs low load.}
+\begin{tabular}{lrrll}
+\toprule
+Age band & Injured/n, low & Injured/n, high & Tables & Logistic model \\
+\midrule
+$\leq$22 & 14/108 & 5/52  & 0.71 (0.24, 2.10) & 0.71 (0.24, 2.15) \\
+23--26   & 22/159 & 19/87 & 1.74 (0.88, 3.43) & 1.65 (0.82, 3.35) \\
+27+      & 20/125 & 35/89 & 3.40 (1.79, 6.45) & 3.60 (1.86, 6.99) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Interpretation.} For players aged 27+, high load is associated with
+about 3.4 times the odds of injury, and the interval is well away from 1. For
+players aged 23--26 the estimate is smaller and its interval includes 1, and
+for those aged $\leq$22 there is no evidence of an association, although only
+19 of them were injured, so that interval is wide. The two models agree, so the
+conclusion does not depend on grouping age or on adjusting for previous
+injuries. This is an association only: load and injury are measured over the
+same season, so we cannot say that load causes the extra injuries.
+
+\textbf{Club sensitivity.} Adding club effects to the prespecified model does
+not improve the fit (LRT $= 21.2$, 23 df, $p = 0.57$). The load odds ratios at
+ages 22, 26 and 30 barely change (0.89, 1.39 and 2.17 without clubs; 0.82,
+1.32 and 2.13 with), so the age pattern is not a club effect. Grantwick FC has the largest excess
+(12 injuries against about 7 expected), but 23 extra parameters for 115
+injuries limit the power of this check.
+
+\end{document}
