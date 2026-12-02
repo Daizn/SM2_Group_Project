@@ -1,0 +1,94 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{parskip}
+
+\begin{document}
+
+\section*{Report 2 - Goals Scored}
+\subsection*{Introduction}
+
+This report investigates whether a team plays at home or away and the strength of their opponents are associated with how many goals the team scores in a game, using data from ashford.matches.csv,  and quantifies how much the amount of goals scored per game is affected.
+
+\subsection*{Data}
+
+Our dataset contains 46 matches played by Ashford United last
+season, split equally between home and away games. The
+explanatory variables are home\textunderscore away and opponent\textunderscore rank, the
+latter representing the opponent's final league position.
+Our response variable is goals\textunderscore scored, recording the number
+of goals scored in each match. Figures 1 and 2 suggest that
+Ashford scores more goals at home and against lower-ranked
+opponents, although both relationships show some variation.
+
+\begin{figure}[h]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{home_away_plot.png}
+        \caption{Goals scored at home vs away.}
+        \label{fig:homeaway}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{opponent_rank_plot.png}
+        \caption{Goals scored against opponent rank.}
+        \label{fig:opponentrank}
+    \end{minipage}
+\end{figure}
+
+\subsection*{Methods}
+
+The number of goals scored was modelled using a Poisson regression with a log link, ensuring positive fitted mean counts. The initial model included opponent rank and match location (home/away) as explanatory variables. Model selection used likelihood ratio tests (LRT), comparing nested models at the 5\% significance level. Starting with an intercept-only model, the explanatory variables were added and tested for significance. An interaction between opponent rank and match location was also considered but removed as it was not statistically significant. Both main effects were retained in the final additive model.
+
+
+\subsection*{Results}
+
+
+The additive model significantly improved on the intercept-only
+model (LRT p = 0.000537), with both opponent rank (p = 0.00507)
+and home/away status (p = 0.01137) significant at the 5\% level.
+Adding an interaction did not significantly improve the fit
+(p = 0.5479), so the additive model was retained.
+
+The final model was:
+
+\[
+\log(\hat{\lambda})=-0.89880+0.05435R+0.69315H
+\]
+
+where $R$ is opponent rank and $H=1$ for home matches.
+Both coefficients are positive: a one-place increase in
+opponent rank increases expected goals by approximately
+5.6\%, while playing at home doubles expected goals,
+holding opponent rank constant.
+
+The residual deviance was 49.785 on 43 degrees of freedom
+(p = 0.2214), providing no evidence of lack of fit. The
+deviance-to-degrees-of-freedom ratio was 1.158, suggesting
+no substantial overdispersion. However, Cook's distances
+identified observation 8 as potentially influential.
+Removing it made both explanatory variables insignificant.
+We retained this valid observation, but this sensitivity
+means our findings should be interpreted with caution.
+
+
+\subsection*{Conclusion}
+
+
+The analysis suggests that both home advantage and opponent
+strength are associated with Ashford's goals scored, with
+more goals expected at home and against lower-ranked teams.
+However, the small sample, sensitivity to one influential
+observation and use of final rather than match-date rankings
+limit the reliability of these findings.
+
+
+
+
+\end{document}
