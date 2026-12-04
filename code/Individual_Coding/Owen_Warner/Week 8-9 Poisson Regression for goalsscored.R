@@ -27,7 +27,7 @@ summary(additive)
 deviance(additive) / df.residual(additive)
 #1.157779 is pretty close to 1 so no obvious indcation of overdispersion and suports use of poission model
 
-predict(additive),newdata = data.frame(opponent_rank = 20,home_away = "Away"),type = "response")
+predict(additive,newdata = data.frame(opponent_rank = 20,home_away = "Away"),type = "response")
 #expect 1.207021 goals against a team ranked 20th away
 predict(additive,newdata = data.frame(opponent_rank = 20,home_away = "Home"),type = "response")
 #double our expected goals for when we play away against the same team as we expect
@@ -36,3 +36,13 @@ predict(additive,newdata = data.frame(opponent_rank = 20,home_away = "Home"),typ
 AIC(additive, interaction)
 #the additive model has a lower AIC meaning it provides a better balance between goodness of fit and model complexity
 #this is a good statistical justification for retaining the additive model
+
+
+
+boxplot(goals_scored ~ home_away, data = ashford,main = "Goals Scored at Home vs Away",xlab = "Home/Away",ylab = "Goals Scored")
+#boxplot shows that ashford on average, score more at home than away
+
+
+plot(goals_scored ~ opponent_rank, data = ashford,main = "Goals Scored Against Opponent Rank",xlab = "Opponent Rank", ylab = "Goals Scored")
+abline(lm(goals_scored ~ opponent_rank, data = ashford),col = "red", lwd = 2)
+#plot shows that ashford scores more against teams that have a larger opponent rank (worse teams) shown by the red abline
