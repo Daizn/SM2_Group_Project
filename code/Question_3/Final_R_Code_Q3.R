@@ -135,7 +135,7 @@ round(exp(cbind(coef(glm.cut3), confint.default(glm.cut3))), 2)
 round(exp(cbind(coef(glm.cut5), confint.default(glm.cut5))), 2)
 
 #Cook's distances
-plot(cooks.distance(glm.fit1), type = "h", xlab = "Obs. number", ylab = "Cook's distance")
+plot(cooks.distance(glm.fit1), type = "h", xlab = "Obs. number", ylab = "Cook's distance", main = "Cook's distance: binary model for high load")
 max(cooks.distance(glm.fit1))
 
 #group the players into ten groups by fitted probability compare observed and expected
@@ -183,6 +183,16 @@ re.se <- sqrt(attr(re, "postVar")[1, 1, ])
 club <- cbind(blup = re[, 1], lower = re[, 1] - 1.96 * re.se, upper = re[, 1] + 1.96 * re.se)
 rownames(club) <- rownames(re)
 round(club[order(club[, 1]), ], 2)
+#club effects with 95% int, Ashford United in red
+club.s <- club[order(club[, 1]), ]
+cols <- ifelse(rownames(club.s) == "Ashford United", "red", "black")
+par(mar = c(5, 9, 4, 1))
+plot(club.s[, 1], 1:24, xlim = range(club.s), pch = 19, col = cols, yaxt = "n", xlab = "Club effect on log odds of high load", ylab = "", main = "Club effects with approximate 95% intervals")
+segments(club.s[, 2], 1:24, club.s[, 3], 1:24, col = cols)
+axis(2, at = 1:24, labels = FALSE)
+mtext(rownames(club.s), side = 2, line = 1, at = 1:24, las = 1, col = cols, cex = 0.8)
+abline(v = 0, lty = 2)
+par(mar = c(5, 4, 4, 2) + 0.1)
 
 #odds ratio relative to an average club
 round(exp(club["Ashford United", ]), 2)
@@ -195,7 +205,7 @@ round(sort(tapply(players$high, players$team, mean)), 2)
 mean(players$high)
 
 #QQ-plot
-qqnorm(club[, 1])
+qqnorm(club[, 1], main = "Normal QQ-plot of club effects (BLUPs)")
 qqline(club[, 1])
 
 #95% conf int for the club sd (run last: profiling changes the fitted model, so ranef() must come first)

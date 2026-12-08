@@ -3,7 +3,8 @@
 % All numbers come from code/Question_3/Final_R_Code_Q3.R
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=2cm]{geometry}
-\usepackage{amsmath,booktabs}
+\usepackage{amsmath,booktabs,graphicx}
+\graphicspath{{../../outputs/Question_3/}}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{3pt}
 \pagestyle{empty}
@@ -40,9 +41,31 @@ Forward    & 1.00 (0.64, 1.58) & 1.32 (0.81, 2.15) & Forward & 1.97 (1.30, 2.98)
 \]
 where $\mathbf{x}_i$ contains position (defender as baseline) and minutes played in thousands, the $\mu_j$ are cut points, and $\exp(\beta_k)$ is the odds ratio of a higher load category, assumed the same at every cut-off. Likelihood ratio tests removed BMI, age and previous injuries (together LRT $=4.74$, 3 df, $p=0.19$), kept position ($p=0.009$) and minutes ($p<0.001$), and did not support a position $\times$ minutes interaction ($p=0.29$). The model has lower AIC than a multinomial model, which does not assume proportional odds (1716.1 vs 1722.7), but the differences of cumulative logits from that fit are not constant, so we also fitted a logistic model at each cut-off.
 
-\textbf{Results.} Each extra 1000 minutes is associated with about twice the odds of a higher load category (Table~\ref{tab:q3}); for a defender the probability of high load increases from 0.22 to 0.37 between the quartiles of minutes. At equal minutes, forwards have around 2.0 times and midfielders around 1.6 times the odds of defenders, with no evidence that goalkeepers differ, so forwards' higher load is hidden in the raw comparison because they play fewer minutes. The forward odds ratio varies by cut-off with no trend: 3.08 (1.74, 5.45) for load 3 or more, 1.43 (0.88, 2.33) for 4 or more and 2.53 (1.21, 5.28) for 5; the tables split load at 4 or more, which helps explain why they show no position effect. Age, previous injuries and BMI show no evidence of association, so there is no evidence that injury-prone players are given lighter loads. Merging the sparse level 1 with level 2 hardly changes the results. In the binary model for high load no player is influential (maximum Cook's distance 0.014), but grouped observed and expected counts give borderline evidence of lack of fit ($X^2=15.7$, 8 df, $p=0.047$).
+\textbf{Results.} Each extra 1000 minutes is associated with about twice the odds of a higher load category (Table~\ref{tab:q3}); for a defender the probability of high load increases from 0.22 to 0.37 between the quartiles of minutes. At equal minutes, forwards have around 2.0 times and midfielders around 1.6 times the odds of defenders, with no evidence that goalkeepers differ, so forwards' higher load is hidden in the raw comparison because they play fewer minutes. The forward odds ratio varies by cut-off with no trend: 3.08 (1.74, 5.45) for load 3 or more, 1.43 (0.88, 2.33) for 4 or more and 2.53 (1.21, 5.28) for 5; the tables split load at 4 or more, which helps explain why they show no position effect. Age, previous injuries and BMI show no evidence of association, so there is no evidence that injury-prone players are given lighter loads. Merging the sparse level 1 with level 2 hardly changes the results. In the binary model for high load no player is influential (maximum Cook's distance 0.014; Figure~\ref{fig:q3-cooks}), but grouped observed and expected counts give borderline evidence of lack of fit ($X^2=15.7$, 8 df, $p=0.047$).
 
-\textbf{Clubs and Ashford United.} Clubs differ in load before adjustment (LRT $=43.5$, 23 df, $p=0.006$) and, with weaker evidence, after adjusting for position and minutes (LRT $=36.8$, 23 df, $p=0.034$). To measure the size of the club effect, we fitted a logistic model for high load with a random intercept for club, which needs a binary response. The club standard deviation is $\hat\sigma_b=0.23$ (95\% profile likelihood interval 0 to 0.50), so about 95\% of clubs have odds of high load between 0.64 and 1.57 times those of an average club. Only 1.6\% of the variation lies between clubs (intraclass correlation 0.016) and the random intercept does not improve the fit (LRT $p=0.32$; with clubs as fixed effects in the same binary model, $p=0.12$), so any club effect beyond squad make-up is small. Ashford United has 7 of its 25 players (28\%) on high load against 37\% league-wide; adjusted, its odds are 0.90 times an average club's (95\% interval 0.60--1.34), the 4th lowest of 24, so it is not distinguishable from average.
+\begin{figure}[ht]
+\centering
+\begin{minipage}{0.5\textwidth}
+\centering
+\includegraphics[height=4.3cm]{q3_cooks_distance.png}
+\caption{Cook's distances for the binary model for high load.}
+\label{fig:q3-cooks}
+
+\medskip
+\includegraphics[height=4.3cm]{q3_club_qqplot.png}
+\caption{Normal QQ-plot of the estimated club effects.}
+\label{fig:q3-qq}
+\end{minipage}
+\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\includegraphics[width=\linewidth]{q3_club_effects.png}
+\caption{Estimated club effects with approximate 95\% intervals; Ashford United in red.}
+\label{fig:q3-clubs}
+\end{minipage}
+\end{figure}
+
+\textbf{Clubs and Ashford United.} Clubs differ in load before adjustment (LRT $=43.5$, 23 df, $p=0.006$) and, with weaker evidence, after adjusting for position and minutes (LRT $=36.8$, 23 df, $p=0.034$). To measure the size of the club effect, we fitted a logistic model for high load with a random intercept for club, which needs a binary response. The club standard deviation is $\hat\sigma_b=0.23$ (95\% profile likelihood interval 0 to 0.50), so about 95\% of clubs have odds of high load between 0.64 and 1.57 times those of an average club. Only 1.6\% of the variation lies between clubs (intraclass correlation 0.016) and the random intercept does not improve the fit (LRT $p=0.32$; with clubs as fixed effects in the same binary model, $p=0.12$), so any club effect beyond squad make-up is small. Ashford United has 7 of its 25 players (28\%) on high load against 37\% league-wide; adjusted, its odds are 0.90 times an average club's (95\% interval 0.60--1.34; Figure~\ref{fig:q3-clubs}), the 4th lowest of 24, so it is not distinguishable from average.
 
 \textbf{Conclusion and limitations.} Training load is associated mainly with minutes played and position; after allowing for these, club differences are small and Ashford United does not stand out. Results are associations only, and as load and minutes are measured over the same season the direction of their association is unknown. The forward effect varies by cut-off, the fit check is borderline, and the binary club model loses some information.
 
