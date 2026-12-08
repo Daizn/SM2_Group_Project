@@ -205,7 +205,7 @@ round(sort(tapply(players$high, players$team, mean)), 2)
 mean(players$high)
 
 #QQ-plot
-qqnorm(club[, 1], main = "Normal QQ-plot of club effects (BLUPs)")
+qqnorm(club[, 1], main = "Normal QQ-plot of club effects")
 qqline(club[, 1])
 
 #95% conf int for the club sd (run last: profiling changes the fitted model, so ranef() must come first)
