@@ -1,178 +1,129 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=2cm]{geometry}
 \usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{hyperref}
+\usepackage[compact]{titlesec}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, columns=fullflexible, keepspaces=true, literate={~}{{$\sim$}}1}
+\titlespacing*{\section}{0pt}{4pt}{0pt}
+\titlespacing*{\subsection}{0pt}{2pt}{0pt}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{2pt}
-\graphicspath{{../outputs/Question_2/}{../outputs/Question_3/}}
+\setlength{\textfloatsep}{6pt}
+\setlength{\intextsep}{6pt}
+\setlength{\floatsep}{6pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{3pt}
+\setlength{\emergencystretch}{1em}
+\graphicspath{{../outputs/Question_1/}{../outputs/Question_2/}{../outputs/Question_3/}}
 
 \begin{document}
 
-% ============================== Question 1 ==============================
-% From Questions_1-3/q1_personA_section.tex, then Questions_1-3/Q1_Injury_Analysis.tex
+\section*{Executive summary}
+
+Ashford United asked Meridian Analytics to analyse the 2023/24 Midland Premier League season. We studied 620 players at the league's 24 clubs and Ashford's 46 league matches. Our three main findings are below.
+
+\begin{enumerate}
+\item \textbf{Higher training load is linked to more injuries in older players, but not in younger ones.} For a 30-year-old, each one-point increase in weekly training load (on a 1 to 5 scale) is associated with about twice the odds of injury (odds ratio 2.17, 95\% CI 1.54, 3.05). At age 22 there is no evidence of a link (0.89; 0.65, 1.22). Each previous injury is also associated with 69\% higher odds of injury.
+\item \textbf{Ashford score more at home and against weaker opponents.} For an opponent of the same strength, Ashford's expected goals at home are twice those away (rate ratio 2.00; 1.17, 3.42), and they rise by about 5.6\% (1.6\%, 9.7\%) for each place further down the table the opponent finished. These estimates come from 46 matches and depend heavily on one 8-0 home win, so they are uncertain.
+\item \textbf{Training load is linked mainly to minutes played and position, and Ashford's loads are typical.} Each extra 1000 minutes played is associated with about twice the odds of a higher load category, and forwards and midfielders tend to have higher loads than defenders who play the same minutes. Once these are allowed for, clubs differ little, and Ashford's odds of high load are 0.90 times those of an average club (0.60, 1.34).
+\end{enumerate}
+
+All results are associations from observational data. They do not show that changing a player's training load would change their risk of injury.
+
+\section*{Introduction}
+
+The analysis uses two simulated datasets from the 2023/24 season: \texttt{league\_players.csv}, with one row for each of the 620 players at the league's 24 clubs, and \texttt{ashford\_matches.csv}, with one row for each of Ashford's 46 league matches. We chose three questions that matter to the club and that between them cover the main kinds of response in the data: binary, count and ordered, with players grouped within clubs.
+
+\textbf{Question 1} asks whether training load is associated with injury, and whether this depends on age. Injuries cost a club players and results, and training load is the variable a club controls most directly, so this question has the clearest practical use.
+
+\textbf{Question 2} asks how Ashford's goals scored are associated with playing at home and with the strength of the opponent. It uses the club's own matches and gives realistic expectations for different fixtures.
+
+\textbf{Question 3} asks which player characteristics are associated with training load, how much load varies between clubs once these are allowed for, and where Ashford sits. It follows on from Question 1: if load is linked to injury, the club needs to know what drives load and whether its own players' loads are unusual.
 
 \section*{Question 1: Training load, age and injury}
 
-\textbf{Data and exploratory analysis.} All 620 players from 24 clubs are used
-(no missing values; 115 injured, 18.5\%). Injury rates rise with age
-(11.9\%, 16.7\% and 25.7\% for $\leq$22, 23--26 and 27+) and are higher under
-high load (training load 4--5: 25.9\% against 14.3\%; Figure~\ref{fig:q1-rates}). The load gap
-depends on age: high load has a lower injury rate in players aged $\leq$22
-(9.6\% against 13.0\%) but a much higher one in those aged 27+ (39.3\% against
-16.0\%).
+\emph{Is a player's training load associated with their chance of injury, and does this depend on age?}
 
-% Figure 1 (injury rate by age band and load group) to be added later
-% Label it \label{fig:q1-rates}; the barplot code is in q1_week3.R (step 4)
+\textbf{Aim and data.} We use all players (no missing values), of whom 115 (18.5\%) were injured during the season. The response is whether a player was injured. The main explanatory variables are weekly training load, scored from 1 (low) to 5 (high), and age. We also allow for the number of injuries in the three previous seasons, a likely risk factor that could otherwise distort the comparison.
 
-\textbf{Contingency tables and alternative models.} Ignoring age, high load has
-2.09 times the odds of injury (95\% CI 1.39, 3.16). The odds ratio rises with
-age (Table~\ref{tab:q1-bands}), and a common odds ratio is rejected (Woolf
-$\chi^2 = 6.30$, 2 df, $p = 0.043$). Among additive logistic models, a
-high-load indicator has the lowest AIC (544.5, against 547.3 for load as a
-number and 549.1 as a factor), and an age band $\times$ high-load interaction
-is supported (LRT $p = 0.029$). The Mantel--Haenszel common odds ratio, which
-combines the three age bands, is 2.01 ($p = 0.001$), but it hides the
-difference between them.
+\textbf{Exploratory analysis.} Injury rates rise with age (11.9\%, 16.7\% and 25.7\% for players aged $\leq$22, 23-26 and 27+) and are higher under high load (load 4-5: 25.9\% against 14.3\%). The load gap depends on age (Figure~1): high load goes with a slightly lower injury rate in players aged $\leq$22 (9.6\% against 13.0\%) but a much higher one in those aged 27+ (39.3\% against 16.0\%). Ignoring age, high load has 2.09 times the odds of injury (95\% CI 1.39, 3.16), but the odds ratio rises with age (Table~1) and a common odds ratio across age bands is rejected (Woolf $\chi^2 = 6.30$, 2 df, $p = 0.043$). The Mantel-Haenszel common odds ratio of 2.01 ($p = 0.001$) therefore hides the difference between age groups.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{q1_injury_rates.png}
+\caption{Injury rate by age band, for low load (grey) and high load (red, training load 4-5).}
+\label{fig:q1-rates}
+\end{figure}
 
 \begin{table}[h]
-\centering
-\caption{Odds ratios (95\% CI) of injury, high vs low load.}
+\centering\small
+\caption{Injuries and odds ratios (95\% CI) of injury for high against low load in each age band, from the tables and from a logistic model with an age band by high load interaction.}
 \label{tab:q1-bands}
 \begin{tabular}{lrrll}
 \toprule
 Age band & Injured/n, low & Injured/n, high & Tables & Logistic model \\
 \midrule
 $\leq$22 & 14/108 & 5/52  & 0.71 (0.24, 2.10) & 0.71 (0.24, 2.15) \\
-23--26   & 22/159 & 19/87 & 1.74 (0.88, 3.43) & 1.65 (0.82, 3.35) \\
+23-26   & 22/159 & 19/87 & 1.74 (0.88, 3.43) & 1.65 (0.82, 3.35) \\
 27+      & 20/125 & 35/89 & 3.40 (1.79, 6.45) & 3.60 (1.86, 6.99) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Interpretation.} For players aged 27+, high load is associated with
-about 3.4 times the odds of injury, and the interval is well away from 1. For
-players aged 23--26 the estimate is smaller and its interval includes 1, and
-for those aged $\leq$22 there is no evidence of an association, although only
-19 of them were injured, so that interval is wide. The two models agree, so the
-conclusion does not depend on grouping age or on adjusting for previous
-injuries. This is an association only: load and injury are measured over the
-same season, so we cannot say that load causes the extra injuries.
+\textbf{Model.} Injury is a yes or no outcome, so we use logistic regression. Among models without interactions, load entered as a number (AIC 547.3), a factor (549.1) or a high-load indicator (544.5) fit similarly. We then let the effect of load depend on age in two ways. An age band by high-load interaction improves on its additive model (likelihood ratio test $p = 0.029$; AIC 546.1), and its odds ratios agree closely with the tables (Table~1). Using age and load as numbers instead, with age centred at 25, improves the fit much more (AIC 535.3 against 547.3 without the interaction; $\chi^2 = 13.97$, 1 df, $p < 0.001$), uses all the information in both variables and needs fewer parameters, so we take it as our final model. Adding a load by previous injuries interaction lowered AIC by only 1.52 and was not supported by a likelihood ratio test ($p = 0.061$), so it was not kept. The final model is $\mathrm{logit}\,P(\text{injured}) = -2.89 - 0.26a + 0.22L + 0.11aL + 0.53P$, where $a$ is age minus 25, $L$ is training load and $P$ is the number of previous injuries.
 
-\textbf{Club sensitivity.} Adding club effects to the prespecified model does
-not improve the fit (LRT $= 21.2$, 23 df, $p = 0.57$). The load odds ratios at
-ages 22, 26 and 30 barely change (0.89, 1.39 and 2.17 without clubs; 0.82,
-1.32 and 2.13 with), so the age pattern is not a club effect. Grantwick FC has the largest excess
-(12 injuries against about 7 expected), but 23 extra parameters for 115
-injuries limit the power of this check.
+\textbf{Results.} The odds ratio for a one-point increase in load grows with age (Table~2). At 30 it is 2.17 (95\% CI 1.54, 3.05), so a player at level 4 has about twice the odds of injury of an otherwise similar player at level 3; at 22 the interval (0.65, 1.22) includes 1, so there is no evidence of a link. In probability terms, for a player with one previous injury (the median), the model gives a 30-year-old an estimated 11\% chance of injury at load 2 and 55\% at load 5, while for a 22-year-old the estimates are 14\% and 10\%. Each additional previous injury is associated with 69\% higher odds of injury at the same age and load (odds ratio 1.69, 95\% CI 1.41, 2.03).
 
-\subsection*{Training load and injury at different ages}
-
-We used logistic regression because the outcome was whether each of the 620 players was injured during the 2023/24 season. Our first model accounted for previous injuries and assumed that a one-point increase in training load (on a scale of 1 to 5) meant the same change in injury odds at every age. Letting that change depend on age improved the fit. AIC fell from 547.27 to 535.30 (likelihood-ratio test, $\chi^2(1)=13.97$, $p<0.001$). Adding a second interaction between load and injury history lowered AIC by only 1.52 points, so we kept just the interaction with age.
-
-\begin{table}[htbp]
-\centering
-\caption{Odds ratios for a one-point increase in training load at three ages.}
+\begin{table}[h]
+\centering\small
+\caption{Odds ratios for a one-point increase in training load at three ages, from the final model.}
 \label{tab:q1-load-odds}
-\begin{tabular}{@{}lrr@{}}
-\hline
-\textbf{Age (years)} & \textbf{Odds ratio} & \textbf{95\% confidence interval} \\
-\hline
-22 & 0.89 & 0.65--1.22 \\
-26 & 1.39 & 1.11--1.74 \\
-30 & 2.17 & 1.54--3.05 \\
-\hline
+\begin{tabular}{ll}
+\toprule
+Age (years) & Odds ratio (95\% CI) \\
+\midrule
+22 & 0.89 (0.65, 1.22) \\
+26 & 1.39 (1.11, 1.74) \\
+30 & 2.17 (1.54, 3.05) \\
+\bottomrule
 \end{tabular}
 \end{table}
 
-For two 30-year-olds with the same injury history, the player training at level 4 had just over twice the estimated injury odds of the player at level 3. At age 22, the confidence interval included both lower and higher odds for that same comparison. Among players of the same age and training load, each additional previous injury was associated with 69\% higher injury odds (odds ratio 1.69, 95\% CI 1.41--2.03).
+\textbf{Model checks.} Adding club effects does not improve the fit (LRT $= 21.2$, 23 df, $p = 0.57$) and barely changes the load odds ratios at ages 22, 26 and 30 (0.82, 1.32 and 2.13, against 0.89, 1.39 and 2.17), so the age pattern is not explained by differences between clubs. Grantwick FC has the largest excess (12 injuries against 7.3 expected), but with 23 extra parameters for 115 injuries this check has limited power. When the five most influential players (by Cook's distance) are left out, the age by load interaction is still clearly supported ($p = 0.001$). A grouped goodness-of-fit test across ten groups of predicted risk suggests some lack of fit ($\chi^2 = 18.5$, 8 df, $p = 0.018$). The largest contribution comes from the lowest-risk group, where 8 of 62 players were injured against 3.4 expected, so the model may underestimate risk for the lowest-risk players.
 
-The age pattern was similar when we accounted for differences between clubs and when we left out the five most influential players. The fit was uneven across ten groups of predicted risk (goodness-of-fit test, $p=0.018$). In the lowest-risk group, eight of 62 players were injured, compared with 3.4 expected. Coaches may already have adjusted training for players they considered at risk, so these data cannot tell us whether reducing a player's load would prevent injury.
+\textbf{Conclusion.} Training load is associated with injury mainly in older players: the estimated risk rises steeply with load at 30 but not at 22.
 
 % ============================== Question 2 ==============================
 % From Questions_1-3/Q2.tex
 
 \section*{Question 2: Goals scored}
-\subsection*{Introduction}
 
-This report investigates whether a team plays at home or away and the strength of their opponents are associated with how many goals the team scores in a game, using data from ashford.matches.csv,  and quantifies how much the amount of goals scored per game is affected.
+\emph{How are Ashford United's goals scored associated with playing at home and with the strength of the opponent?}
 
-\subsection*{Data}
+\textbf{Aim and data.} We use all of Ashford's league matches, 23 at home and 23 away. The response is the number of goals Ashford scored in each match. The explanatory variables are whether the match was played at home and the opponent's final league position, from 1 (top) to 24 (bottom), so a higher number means a weaker opponent.
 
-Our dataset contains 46 matches played by Ashford United last
-season, split equally between home and away games. The
-explanatory variables are home\textunderscore away and opponent\textunderscore rank, the
-latter representing the opponent's final league position.
-Our response variable is goals\textunderscore scored, recording the number
-of goals scored in each match. Figures~\ref{fig:homeaway} and~\ref{fig:opponentrank} suggest that
-Ashford scores more goals at home and against lower-ranked
-opponents, although both relationships show some variation.
+\textbf{Exploratory analysis.} Ashford scored an average of 1.74 goals per match at home and 0.87 away, and scored more against opponents who finished lower in the table (Figure~2). One match stands out: an 8-0 home win against the bottom side. Across all matches the variance of goals (1.99) is larger than the mean (1.30), so before allowing for location and opponent there is more variation than a single Poisson mean would give; we check below whether this remains once the model is fitted.
 
 \begin{figure}[h]
-    \centering
-    \begin{minipage}{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{home_away_plot.png}
-        \caption{Goals scored at home vs away.}
-        \label{fig:homeaway}
-    \end{minipage}
-    \hfill
-    \begin{minipage}{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{opponent_rank_plot.png}
-        \caption{Goals scored against opponent rank.}
-        \label{fig:opponentrank}
-    \end{minipage}
+\centering
+\includegraphics[width=0.5\textwidth]{q2_goals_rank.png}
+\caption{Goals scored against the opponent's final league position, home (red) and away (grey), with the fitted Poisson model. Points are moved up or down slightly so that equal scores do not overlap.}
+\label{fig:q2-goals}
 \end{figure}
 
-\subsection*{Methods}
+\textbf{Model.} Goals are counts, so we fit a Poisson regression with a log link, under which each variable multiplies expected goals by a fixed factor. Starting from a model with no explanatory variables, adding location and opponent position improves the fit (likelihood ratio test, deviance 15.06 on 2 df, $p<0.001$), and each is needed given the other (opponent position $p=0.004$, location $p=0.009$). Neither an interaction between them ($p=0.55$) nor a curved effect of opponent position ($p=0.063$) is needed, so the final model is $\log\hat\lambda = -0.90 + 0.054R + 0.69H$, where $R$ is the opponent's final position and $H=1$ for home matches.
 
-The number of goals scored was modelled using a Poisson regression with a log link, ensuring positive fitted mean counts. The initial model included opponent rank and match location (home/away) as explanatory variables. Model selection used likelihood ratio tests (LRT), comparing nested models at the 5\% significance level. Starting with an intercept-only model, the explanatory variables were added and tested for significance. An interaction between opponent rank and match location was also considered but removed as it was not statistically significant. Both main effects were retained in the final additive model.
+\textbf{Results.} Playing at home is associated with twice the expected goals against an opponent of the same strength (rate ratio 2.00, 95\% CI 1.17, 3.42), and each place further down the table the opponent finished is associated with about 5.6\% more expected goals (rate ratio 1.056, 95\% CI 1.016, 1.097). The home interval is wide: the data are consistent with home matches bringing anything from 17\% more goals to 3.4 times as many. In practical terms, the model expects 0.43 goals (95\% CI 0.21, 0.86) away to the top side and 3.00 goals (1.90, 4.73) at home to the bottom side.
 
+\textbf{Model checks.} The residual deviance is 49.79 on 43 df ($p=0.22$), so there is no evidence of lack of fit, and the ratio of deviance to degrees of freedom (1.16) shows no important overdispersion once location and opponent are included. The 8-0 win has the largest standardised deviance residual (2.61) and the largest Cook's distance. Without it, both effects shrink (home rate ratio 1.71, 95\% CI 0.97, 2.98; opponent position 1.034, 95\% CI 0.993, 1.077) and both intervals include 1. We keep the match because it is a genuine result, but the estimates depend heavily on it.
 
-\subsection*{Results}
-
-
-The additive model significantly improved on the intercept-only
-model (LRT p = 0.000537), with both opponent rank (p = 0.00507)
-and home/away status (p = 0.01137) significant at the 5\% level.
-Adding an interaction did not significantly improve the fit
-(p = 0.5479), so the additive model was retained.
-
-The final model was:
-
-\[
-\log(\hat{\lambda})=-0.89880+0.05435R+0.69315H
-\]
-
-where $R$ is opponent rank and $H=1$ for home matches.
-Both coefficients are positive: a one-place increase in
-opponent rank increases expected goals by approximately
-5.6\%, while playing at home doubles expected goals,
-holding opponent rank constant.
-
-The residual deviance was 49.785 on 43 degrees of freedom
-(p = 0.2214), providing no evidence of lack of fit. The
-deviance-to-degrees-of-freedom ratio was 1.158, suggesting
-no substantial overdispersion. However, Cook's distances
-identified observation 8 as potentially influential.
-Removing it made both explanatory variables insignificant.
-We retained this valid observation, but this sensitivity
-means our findings should be interpreted with caution.
-
-
-\subsection*{Conclusion}
-
-
-The analysis suggests that both home advantage and opponent
-strength are associated with Ashford's goals scored, with
-more goals expected at home and against lower-ranked teams.
-However, the small sample, sensitivity to one influential
-observation and use of final rather than match-date rankings
-limit the reliability of these findings.
+\textbf{Conclusion.} Ashford's expected goals are higher at home and against weaker opponents, but the estimates are imprecise and rest heavily on one match.
 
 % ============================== Question 3 ==============================
 % From Questions_1-3/Q3.tex
@@ -181,9 +132,9 @@ limit the reliability of these findings.
 
 \emph{Which player characteristics are associated with a player's training load, and after accounting for them, how much does training load vary between clubs, and where does Ashford United sit?}
 
-\textbf{Aim and data.} First, we identify the player characteristics that are associated with training load, and then compare clubs after adjusting for them, so that differences in squad make-up are not mistaken for differences between clubs; this shows Ashford United whether its players' loads are unusual for their position and playing time. The analysis utilises all 620 players from the 24 clubs, with no missing values. Training load is an ordinal score from 1 to 5 with 20, 133, 239, 158 and 70 players at each level. The candidate predictors are position, minutes played, age, previous injuries and BMI; injury status is not used, as it is the outcome of Question~1.
+\textbf{Aim and data.} First, we identify the player characteristics that are associated with training load, and then compare clubs after adjusting for them, so that differences in squad make-up are not mistaken for differences between clubs. We use all players, with no missing values. Training load is an ordinal score from 1 to 5 with 20, 133, 239, 158 and 70 players at each level. The candidate predictors are position, minutes played, age, previous injuries and BMI; injury status is not used, as it is the outcome of Question~1.
 
-\textbf{Exploratory analysis.} Position shows no overall evidence of association with high load (levels 4--5; $X^2=5.15$, 3 df, $p=0.16$), while minutes played is associated with both high load (29\% to 47\% from the lowest to the highest third of minutes; $X^2=14.9$, 2 df, $p<0.001$) and position (median 3442 minutes for goalkeepers, 2135 for forwards; $X^2=140.2$, 6 df, $p<0.001$). The table is therefore not expected to be collapsible over minutes, and the odds ratios do change when minutes group is held fixed (Table~\ref{tab:q3}). However, the adjusted intervals all include 1 and the log-linear model does not need a position--load association given minutes group (deviance 3.40, 3 df, $p=0.33$), so the tables alone do not establish a position effect.
+\textbf{Exploratory analysis.} Position shows no overall evidence of association with high load (levels 4-5; $X^2=5.15$, 3 df, $p=0.16$), while minutes played is associated with both high load (29\% to 47\% from the lowest to the highest third of minutes; $X^2=14.9$, 2 df, $p<0.001$) and position (median 3442 minutes for goalkeepers, 2135 for forwards; $X^2=140.2$, 6 df, $p<0.001$). The table is therefore not expected to be collapsible over minutes, and the odds ratios do change when minutes group is held fixed (Table~3). However, the adjusted intervals all include 1 and the log-linear model does not need a position-load association given minutes group (deviance 3.40, 3 df, $p=0.33$), so the tables alone do not establish a position effect.
 
 \begin{table}[h]
 \centering\small
@@ -201,45 +152,28 @@ Forward    & 1.00 (0.64, 1.58) & 1.32 (0.81, 2.15) & Forward & 1.97 (1.30, 2.98)
 \end{tabular}
 \end{table}
 
-\textbf{Model.} Load is ordered but not on an interval scale, so we fit a proportional odds model,
-\[
-\mathrm{logit}\,P(Y_i \le j) = \mu_j - \mathbf{x}_i^T\boldsymbol\beta, \qquad j=1,\dots,4,
-\]
-where $\mathbf{x}_i$ contains position (defender as baseline) and minutes played in thousands, the $\mu_j$ are cut points, and $\exp(\beta_k)$ is the odds ratio of a higher load category, assumed the same at every cut-off. Likelihood ratio tests removed BMI, age and previous injuries (together LRT $=4.74$, 3 df, $p=0.19$), kept position ($p=0.009$) and minutes ($p<0.001$), and did not support a position $\times$ minutes interaction ($p=0.29$). The model has lower AIC than a multinomial model, which does not assume proportional odds (1716.1 vs 1722.7), but the differences of cumulative logits from that fit are not constant, so we also fitted a logistic model at each cut-off.
+\textbf{Model.} Load is ordered but not on an interval scale, so we fit a proportional odds model, $\mathrm{logit}\,{P(Y_i \le j)} = \mu_j - \mathbf{x}_i^T\boldsymbol\beta$ for $j=1,\dots,4$, where $\mathbf{x}_i$ contains position (defender as baseline) and minutes played in thousands, the $\mu_j$ are cut points, and $\exp(\beta_k)$ is the odds ratio of a higher load category, assumed the same at every cut-off. Likelihood ratio tests removed BMI, age and previous injuries (together LRT $=4.74$, 3 df, $p=0.19$), kept position ($p=0.009$) and minutes ($p<0.001$), and did not support a position $\times$ minutes interaction ($p=0.29$). The model has lower AIC than a multinomial model, which does not assume proportional odds (1716.1 vs 1722.7), but the differences of cumulative logits from that fit are not constant, so we also fitted a logistic model at each cut-off.
 
-\textbf{Results.} Each extra 1000 minutes is associated with about twice the odds of a higher load category (Table~\ref{tab:q3}); for a defender the probability of high load increases from 0.22 to 0.37 between the quartiles of minutes. At equal minutes, forwards have around 2.0 times and midfielders around 1.6 times the odds of defenders, with no evidence that goalkeepers differ, so forwards' higher load is hidden in the raw comparison because they play fewer minutes. The forward odds ratio varies by cut-off with no trend: 3.08 (1.74, 5.45) for load 3 or more, 1.43 (0.88, 2.33) for 4 or more and 2.53 (1.21, 5.28) for 5; the tables split load at 4 or more, which helps explain why they show no position effect. Age, previous injuries and BMI show no evidence of association, so there is no evidence that injury-prone players are given lighter loads. Merging the sparse level 1 with level 2 hardly changes the results. In the binary model for high load no player is influential (maximum Cook's distance 0.014; Figure~\ref{fig:q3-cooks}), but grouped observed and expected counts give borderline evidence of lack of fit ($X^2=15.7$, 8 df, $p=0.047$).
+\textbf{Results.} Each extra 1000 minutes is associated with about twice the odds of a higher load category (Table~3); for a defender the probability of high load increases from 0.22 to 0.37 between the quartiles of minutes. At equal minutes, forwards have around 2.0 times and midfielders around 1.6 times the odds of defenders, with no evidence that goalkeepers differ, so forwards' higher load is hidden in the raw comparison because they play fewer minutes. The forward odds ratio varies by cut-off with no trend: 3.08 (1.74, 5.45) for load 3 or more, 1.43 (0.88, 2.33) for 4 or more and 2.53 (1.21, 5.28) for 5; the tables split load at 4 or more, which helps explain why they show no position effect. Age, previous injuries and BMI show no evidence of association, so there is no evidence that injury-prone players are given lighter loads. Merging the sparse level 1 with level 2 hardly changes the results. In the binary model for high load no player is influential (maximum Cook's distance 0.014), but grouped observed and expected counts give borderline evidence of lack of fit ($X^2=15.7$, 8 df, $p=0.047$).
 
-\begin{figure}[ht]
+\begin{figure}[htbp]
 \centering
-\begin{minipage}{0.5\textwidth}
-\centering
-\includegraphics[height=4.3cm]{q3_cooks_distance.png}
-\caption{Cook's distances for the binary model for high load.}
-\label{fig:q3-cooks}
-
-\medskip
-\includegraphics[height=4.3cm]{q3_club_qqplot.png}
-\caption{Normal QQ-plot of the estimated club effects.}
-\label{fig:q3-qq}
-\end{minipage}
-\hfill
-\begin{minipage}{0.46\textwidth}
-\centering
-\includegraphics[width=\linewidth]{q3_club_effects.png}
+\includegraphics[width=0.85\textwidth]{q3_club_effects.png}
 \caption{Estimated club effects with approximate 95\% intervals; Ashford United in red.}
 \label{fig:q3-clubs}
-\end{minipage}
 \end{figure}
 
-\textbf{Clubs and Ashford United.} Clubs differ in load before adjustment (LRT $=43.5$, 23 df, $p=0.006$) and, with weaker evidence, after adjusting for position and minutes (LRT $=36.8$, 23 df, $p=0.034$). To measure the size of the club effect, we fitted a logistic model for high load with a random intercept for club, which needs a binary response. The club standard deviation is $\hat\sigma_b=0.23$ (95\% profile likelihood interval 0 to 0.50), so about 95\% of clubs have odds of high load between 0.64 and 1.57 times those of an average club. Only 1.6\% of the variation lies between clubs (intraclass correlation 0.016) and the random intercept does not improve the fit (LRT $p=0.32$; with clubs as fixed effects in the same binary model, $p=0.12$), so any club effect beyond squad make-up is small. Ashford United has 7 of its 25 players (28\%) on high load against 37\% league-wide; adjusted, its odds are 0.90 times an average club's (95\% interval 0.60--1.34; Figure~\ref{fig:q3-clubs}), the 4th lowest of 24, so it is not distinguishable from average.
+\textbf{Clubs and Ashford United.} Clubs differ in load before adjustment (LRT $=43.5$, 23 df, $p=0.006$) and, with weaker evidence, after adjusting for position and minutes (LRT $=36.8$, 23 df, $p=0.034$). To measure the size of the club effect, we fitted a logistic model for high load with a random intercept for club, which needs a binary response. The club standard deviation is $\hat\sigma_b=0.23$ (95\% profile likelihood interval 0 to 0.50), so about 95\% of clubs have odds of high load between 0.64 and 1.57 times those of an average club. Only 1.6\% of the variation lies between clubs (intraclass correlation 0.016) and the random intercept does not improve the fit (LRT $p=0.32$; with clubs as fixed effects in the same binary model, $p=0.12$), so any club effect beyond squad make-up is small. Ashford United has 7 of its 25 players (28\%) on high load against 37\% league-wide; adjusted, its odds are 0.90 times an average club's (95\% interval 0.60, 1.34; Figure~3), the 4th lowest of 24, so it is not distinguishable from average.
 
-\textbf{Conclusion and limitations.} Training load is associated mainly with minutes played and position; after allowing for these, club differences are small and Ashford United does not stand out. Results are associations only, and as load and minutes are measured over the same season the direction of their association is unknown. The forward effect varies by cut-off, the fit check is borderline, and the binary club model loses some information.
+\textbf{Conclusion.} Training load is associated mainly with minutes played and position; after allowing for these, club differences are small and Ashford United does not stand out.
 
 % ============================== Conclusions ==============================
 
 \section*{Conclusions}
 
-\textit{[To be written by the group.]}
+Across the three analyses, training load is the variable most worth the club's attention. High load is associated with more injuries in older players (Question 1), yet load itself is linked mainly to minutes played and position, not to age or injury history (Question 3). There is therefore no evidence that older or injury-prone players are given lighter loads, which makes older players on high load the group to monitor most closely. Ashford's loads are close to the league average once squad make-up is allowed for. In matches, Ashford's expected goals are about twice as high at home and rise against weaker opponents (Question 2).
+
+These findings have shared limitations. All the data are observational, so the results are associations only: injuries, minutes and training load were recorded over the same season, so we cannot tell which came first, and coaches may already have reduced the loads of players they judged at risk. Both binary models show some lack of fit (Questions 1 and 3), so their estimated probabilities are approximate. Each analysis also has its own limits. Only 19 players aged 22 or under were injured, so estimates for the youngest players are imprecise (Question 1). The goals analysis rests on 46 matches, uses final rather than match-day league positions, and depends heavily on one 8-0 win (Question 2). In Question 3 the forward effect varies between load cut-offs, and the club comparison uses a binary version of load, which loses some information. Finally, the data are simulated, so the findings illustrate what this kind of analysis can show rather than describe a real league.
 
 % ============================== Appendix ==============================
 
@@ -248,6 +182,15 @@ where $\mathbf{x}_i$ contains position (defender as baseline) and minutes played
 
 \textbf{Shared workspace:} \url{https://github.com/Daizn/SM2_Group_Project}
 
-\textbf{Group members:} Daniel Hasani, Nuuh Muhammad, Owen Warner, Rayan Suleman, Yurii Simkiv
+\textbf{Group members (GitHub username):} Daniel Hasani (Daizn), Nuuh Muhammad (nmuhammad124), Owen Warner (owenalexwarner), Rayan Suleman (RayRay426), Yurii Simkiv (YSimkiv)
+
+\subsection*{R code: Question 1 (\texttt{Final\_R\_Code\_Q1.R})}
+\lstinputlisting{../code/Question_1/Final_R_Code_Q1.R}
+
+\subsection*{R code: Question 2 (\texttt{Final\_R\_Code\_Q2.R})}
+\lstinputlisting{../code/Question_2/Final_R_Code_Q2.R}
+
+\subsection*{R code: Question 3 (\texttt{Final\_R\_Code\_Q3.R})}
+\lstinputlisting{../code/Question_3/Final_R_Code_Q3.R}
 
 \end{document}
