@@ -45,14 +45,24 @@ lines(r, predict(additive, data.frame(opponent_rank = r, home_away = "Away"), ty
 lines(r, predict(additive, data.frame(opponent_rank = r, home_away = "Home"), type = "response"), col = "red3", lwd = 2)
 legend("topleft", c("Away", "Home"), col = cols, pch = 19, lwd = 2)
 
-#goodness of fit and overdispersion
+#goodness of fit (approximate, as expected goals are small) and overdispersion
+range(fitted(additive))
 pchisq(deviance(additive), df = df.residual(additive), lower.tail = F)
 deviance(additive) / df.residual(additive)
+
+#standardised deviance residuals against fitted values and on a normal Q-Q plot
+par(mfrow = c(1, 2))
+plot(fitted(additive), rstandard(additive), xlab = "Fitted values", ylab = "Standardised deviance residuals")
+abline(h = 0, lty = 2)
+qqnorm(rstandard(additive), main = "")
+qqline(rstandard(additive))
+par(mfrow = c(1, 1))
 
 #largest standardised deviance residual and Cook's distance
 which.max(abs(rstandard(additive)))
 max(abs(rstandard(additive)))
 which.max(cooks.distance(additive))
+plot(cooks.distance(additive), type = "h", xlab = "Match", ylab = "Cook's distance")
 
 #the influential match, and the refit without it
 ashford[8, ]

@@ -77,25 +77,30 @@ anova(add.num, load.int, test = "Chisq")
 AIC(add.num, band.int, load.int)
 round(coef(load.int), 3)
 
-#training load odds ratio at ages 22, 26 and 30
+#training load odds ratio at ages 18, 22, 26 and 30, and number of players aged 18 or under
 or.age <- function(m, age) {
   nm <- names(coef(m))
   ci(m, (nm == "training_load") + (age - 25) * (nm == "age_c:training_load"))
 }
-sapply(c(22, 26, 30), or.age, m = load.int)
+sapply(c(18, 22, 26, 30), or.age, m = load.int)
+sum(players$age <= 18)
 
 #odds ratio for each extra previous injury
 ci(load.int, names(coef(load.int)) == "prev_injuries")
 
-#estimated probability of injury at load 2 and 5, ages 22 and 30, with the median number of previous injuries
+#estimated probability of injury with 95% conf int at load 2 and 5, ages 22 and 30, with the median number of previous injuries
 new <- expand.grid(training_load = c(2, 5), age = c(22, 30), prev_injuries = median(players$prev_injuries))
 new$age_c <- new$age - 25
-cbind(new, p = round(predict(load.int, new, type = "response"), 2))
+pr <- predict(load.int, new, se.fit = T)
+cbind(new, round(plogis(cbind(p = pr$fit, lower = pr$fit - 1.96 * pr$se.fit, upper = pr$fit + 1.96 * pr$se.fit)), 2))
 
 #training load by previous injuries interaction
 load.prev <- update(load.int, . ~ . + training_load:prev_injuries)
 anova(load.int, load.prev, test = "Chisq")
 AIC(load.int, load.prev)
+
+#minutes played, position and bmi
+anova(load.int, update(load.int, . ~ . + minutes_played + position + bmi), test = "Chisq")
 
 #club sensitivity
 load.club <- update(load.int, . ~ . + team)
@@ -114,12 +119,36 @@ load.sens <- update(load.int, data = players[-top5, ])
 rbind(original = summary(load.int)$coef["age_c:training_load", ],
       without.top5 = summary(load.sens)$coef["age_c:training_load", ])
 
-#observed and expected injuries in ten groups of predicted risk
+#curved effects of age and training load
+anova(load.int, update(load.int, . ~ . + I(age_c^2)), test = "Chisq")
+anova(load.int, update(load.int, . ~ . + I(training_load^2)), test = "Chisq")
+
+#observed and expected injuries in ten groups of predicted risk (players with equal risk stay together)
 p.hat <- fitted(load.int)
-decile <- ceiling(10 * rank(p.hat, ties.method = "first") / length(p.hat))
+decile <- cut(p.hat, quantile(p.hat, seq(0, 1, 0.1)), include.lowest = T)
 obs <- tapply(players$injured, decile, sum)
 expd <- tapply(p.hat, decile, sum)
 n <- tapply(players$injured, decile, length)
 cbind(n, observed = obs, expected = round(expd, 1))
 HL <- sum((obs - expd)^2 / (expd * (1 - expd / n)))
 c(X2 = HL, p = pchisq(HL, 8, lower.tail = F))
+
+#p-value of the same test with other numbers of groups
+sapply(c(8, 9, 11, 12, 15), function(g) {
+  grp <- cut(p.hat, quantile(p.hat, seq(0, 1, 1 / g)), include.lowest = T)
+  obs <- tapply(players$injured, grp, sum)
+  expd <- tapply(p.hat, grp, sum)
+  n <- tapply(players$injured, grp, length)
+  c(groups = g, p = pchisq(sum((obs - expd)^2 / (expd * (1 - expd / n))), g - 2, lower.tail = F))
+})
+
+#load by previous injuries interaction added: the ten group test, and the load odds ratio at age 30 with one previous injury
+p.prev <- fitted(load.prev)
+grp <- cut(p.prev, quantile(p.prev, seq(0, 1, 0.1)), include.lowest = T)
+obs <- tapply(players$injured, grp, sum)
+expd <- tapply(p.prev, grp, sum)
+n <- tapply(players$injured, grp, length)
+HL.prev <- sum((obs - expd)^2 / (expd * (1 - expd / n)))
+c(X2 = HL.prev, p = pchisq(HL.prev, 8, lower.tail = F))
+nm <- names(coef(load.prev))
+ci(load.prev, (nm == "training_load") + 5 * (nm == "age_c:training_load") + (nm == "training_load:prev_injuries"))

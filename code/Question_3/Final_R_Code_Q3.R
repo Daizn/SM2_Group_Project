@@ -62,9 +62,14 @@ anova(polr.fit, update(polr.fit, . ~ . + position:mins))
 #odds ratios with 95% conf int
 round(exp(cbind(coef(polr.fit), confint.default(polr.fit))), 2)
 
-#estimated prob of high load (levels 4 and 5) for a defender at the quartiles of min
-new.data <- data.frame(position = "DEF", mins = quantile(players$mins, c(0.25, 0.75)))
-round(rowSums(predict(polr.fit, new.data, type = "probs")[, 4:5]), 2)
+#estimated prob of high load (levels 4 and 5) with 95% conf int: a defender at the quartiles of min, then each pos at the median
+q <- quantile(players$mins, c(0.25, 0.75, 0.5))
+x <- cbind(GK = c(0, 0, 0, 1, 0, 0), MID = c(0, 0, 0, 0, 1, 0), FWD = c(0, 0, 0, 0, 0, 1), mins = q[c(1, 2, 3, 3, 3, 3)], cut = -1)
+rownames(x) <- c("DEF lower quartile", "DEF upper quartile", "DEF median", "GK median", "MID median", "FWD median")
+v <- c("positionGK", "positionMID", "positionFWD", "mins", "3|4")
+eta <- c(x %*% c(coef(polr.fit), polr.fit$zeta)[v])
+se <- sqrt(diag(x %*% vcov(polr.fit)[v, v] %*% t(x)))
+round(plogis(cbind(p = eta, lower = eta - 1.96 * se, upper = eta + 1.96 * se)), 2)
 
 #same model with the sparse level 1 merged into level 2
 players$load4 <- factor(pmax(players$training_load, 2), levels = 2:5, ordered = T)
@@ -74,6 +79,14 @@ round(exp(cbind(coef(polr.m), confint.default(polr.m))), 2)
 #multinomial model with the same variables, compare AIC with the final model
 mult.fit <- multinom(load ~ position + mins, data = players, trace = F)
 AIC(polr.fit, mult.fit)
+
+#goodness of fit of the final model: ten groups by expected load, observed against expected players at each load level
+pr5 <- fitted(polr.fit)
+score <- c(pr5 %*% 1:5)
+groups5 <- cut(score, quantile(score, seq(0, 1, 0.1)), include.lowest = T)
+expd5 <- rowsum(pr5, groups5)
+X2.5 <- sum((table(groups5, players$load) - expd5)^2 / expd5)
+c(X2 = X2.5, df = 8 * 4 + 3, p = 1 - pchisq(X2.5, 8 * 4 + 3))
 
 #check proportional odds: differences of cumulative logits from the multinomial fit
 new.data2 <- expand.grid(position = levels(players$position), mins = quantile(players$mins, c(0.1, 0.3, 0.5, 0.7, 0.9)))
@@ -89,6 +102,10 @@ glm.cut5 <- update(glm.fit1, I(training_load >= 5) ~ .)
 #forward odds ratio at each cut-off
 sapply(list(cut3 = glm.cut3, cut4 = glm.fit1, cut5 = glm.cut5), function(m) round(exp(c(coef(m)["positionFWD"], confint.default(m)["positionFWD", ])), 2))
 
+#prob of high load at the median min for each pos from the high load model, with 95% conf int
+pr <- predict(glm.fit1, data.frame(position = levels(players$position), mins = median(players$mins)), se.fit = T)
+round(plogis(cbind(p = pr$fit, lower = pr$fit - 1.96 * pr$se.fit, upper = pr$fit + 1.96 * pr$se.fit)), 2)
+
 #largest Cook's distance
 max(cooks.distance(glm.fit1))
 
@@ -102,7 +119,15 @@ c(X2 = X2, p = 1 - pchisq(X2, 8))
 
 #clubs differ before and after accounting for pos and min
 anova(polr(load ~ 1, data = players), polr(load ~ team, data = players))
-anova(polr.fit, update(polr.fit, . ~ . + team))
+polr.club <- update(polr.fit, . ~ . + team)
+anova(polr.fit, polr.club)
+
+#Ashford United in the five-level model: odds ratio relative to the average of the 24 clubs, with 95% conf int
+#(Ashford United is the baseline club, so its effect is minus the mean of the 24 club coefficients)
+k <- paste0("team", levels(players$team)[-1])
+e <- -sum(coef(polr.club)[k]) / 24
+se <- sqrt(sum(vcov(polr.club)[k, k])) / 24
+round(exp(c(e, e - 1.96 * se, e + 1.96 * se)), 2)
 
 #binary model with a random intercept for club
 glmer.fit <- glmer(high ~ position + mins + (1 | team), family = binomial, data = players)
@@ -119,24 +144,25 @@ s2 / (s2 + pi^2 / 3)
 anova(glmer.fit, glm.fit1)
 anova(glm.fit1, update(glm.fit1, . ~ . + team), test = "Chisq")
 
-#club effects with 95% int, sorted, Ashford United in red
+#club effects as odds ratios with 95% int, sorted, Ashford United in red
 re <- ranef(glmer.fit, condVar = T)$team
 re.se <- sqrt(attr(re, "postVar")[1, 1, ])
 club <- cbind(blup = re[, 1], lower = re[, 1] - 1.96 * re.se, upper = re[, 1] + 1.96 * re.se)
 rownames(club) <- rownames(re)
 club <- club[order(club[, 1]), ]
+club <- exp(club)
 round(club, 2)
 cols <- ifelse(rownames(club) == "Ashford United", "red3", "grey50")
 par(mar = c(8, 4, 1, 1))
-plot(1:24, club[, 1], ylim = range(club), pch = 19, col = cols, xaxt = "n", xlab = "", ylab = "Club effect (log odds)")
+plot(1:24, club[, 1], ylim = range(club), pch = 19, col = cols, xaxt = "n", xlab = "", ylab = "Odds ratio", log = "y")
 segments(1:24, club[, 2], 1:24, club[, 3], col = cols)
 axis(1, at = 1:24, labels = FALSE)
 mtext(rownames(club), side = 1, line = 1, at = 1:24, las = 2, col = ifelse(rownames(club) == "Ashford United", "red3", "black"), cex = 0.9)
-abline(h = 0, lty = 2)
+abline(h = 1, lty = 2)
 par(mar = c(5, 4, 4, 2) + 0.1)
 
 #Ashford United: odds ratio relative to an average club, players not on and on high load, league proportion
-round(exp(club["Ashford United", ]), 2)
+round(club["Ashford United", ], 2)
 table(players$high[players$team == "Ashford United"])
 mean(players$high)
 
