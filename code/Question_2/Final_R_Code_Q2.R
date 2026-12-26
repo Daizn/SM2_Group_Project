@@ -1,71 +1,96 @@
-# Analysis: Q2 final code - goals scored
+# Analysis: Q2 final code - goals scored and results
 # Author: Owen Warner, Rayan Suleman
-# Purpose: Complete analysis for Question 2, combining Owen's Week 6 and Week 8-9 Poisson regression scripts
-# and Rayan's q2_week3.R (additive Poisson model and rate ratios), keeping only the parts used in the report.
+# Purpose: Results used in the report for Question 2, from Owen's Week 6 and Week 8-9 scripts and
+# Rayan's q2_week3.R, with a model for results.
 
-#data
+library(MASS)
+library(nnet)
+
+#data: result (loss, draw or win) and third of the table (positions 1-8, 10-16 and 17-24)
 ashford <- read.csv("data/ashford_matches.csv")
 ashford$home_away <- factor(ashford$home_away)
+ashford$result <- factor(sign(ashford$goals_scored - ashford$goals_conceded), levels = -1:1,
+                         labels = c("Loss", "Draw", "Win"), ordered = T)
+ashford$third <- cut(ashford$opponent_rank, c(0, 8, 16, 24), labels = c("Top", "Middle", "Bottom"))
 
-#number of matches, range of opponent positions, mean goals home and away, mean and variance of goals
-table(ashford$home_away)
-range(ashford$opponent_rank)
+#opponents played home and away, mean goals, results, and the 8-0 win (match 8)
+table(ashford$opponent_rank, ashford$home_away)
 tapply(ashford$goals_scored, ashford$home_away, mean)
-c(mean = mean(ashford$goals_scored), var = var(ashford$goals_scored))
+tapply(ashford$goals_scored, list(ashford$third, ashford$home_away), mean)
+table(ashford$home_away, ashford$result)
+ashford[8, ]
 
-#intercept only against additive model
-intercept <- glm(goals_scored ~ 1, family = poisson, data = ashford)
+#final model for goals: terms not needed (interaction and curve), then terms needed
 additive <- glm(goals_scored ~ opponent_rank + home_away, family = poisson, data = ashford)
-anova(intercept, additive, test = "Chisq")
-
-#likelihood ratio test for each term given the other
-drop1(additive, test = "Chisq")
-
-#interaction, and a curved effect of opponent rank
-interaction <- update(additive, . ~ . + opponent_rank:home_away)
-anova(additive, interaction, test = "Chisq")
+anova(additive, update(additive, . ~ . + opponent_rank:home_away), test = "Chisq")
 anova(additive, update(additive, . ~ . + I(opponent_rank^2)), test = "Chisq")
-
-#final model and rate ratios with 95% conf int
+drop1(additive, test = "Chisq")
 summary(additive)
-exp(cbind(coef(additive), confint.default(additive)))
 
-#expected goals with 95% conf int, home and away against the top and bottom opponents
-new <- expand.grid(opponent_rank = range(ashford$opponent_rank), home_away = c("Away", "Home"))
-pr <- predict(additive, new, se.fit = T)
-cbind(new, round(exp(cbind(fit = pr$fit, lower = pr$fit - 1.96 * pr$se.fit, upper = pr$fit + 1.96 * pr$se.fit)), 2))
-
-#goals against opponent position, home and away, with the fitted model (points jittered vertically)
-set.seed(1)
-cols <- c(Away = "grey50", Home = "red3")
-plot(jitter(goals_scored, 0.5) ~ opponent_rank, data = ashford, col = cols[home_away], pch = 19,
-     xlab = "Opponent's final league position", ylab = "Goals scored")
-r <- sort(unique(ashford$opponent_rank))
-lines(r, predict(additive, data.frame(opponent_rank = r, home_away = "Away"), type = "response"), col = "grey50", lwd = 2)
-lines(r, predict(additive, data.frame(opponent_rank = r, home_away = "Home"), type = "response"), col = "red3", lwd = 2)
-legend("topleft", c("Away", "Home"), col = cols, pch = 19, lwd = 2)
+#rate ratios, and expected goals away to the top and at home to the bottom side, with 95% conf int
+ratio <- function(m) round(exp(cbind(ratio = coef(m), confint.default(m))), 3)
+goals <- function(m) {
+  pr <- predict(m, data.frame(opponent_rank = c(1, 24), home_away = c("Away", "Home")), se.fit = T)
+  round(exp(cbind(pr$fit, lower = pr$fit - 1.96 * pr$se.fit, upper = pr$fit + 1.96 * pr$se.fit)), 2)
+}
+ratio(additive)
+goals(additive)
 
 #goodness of fit (approximate, as expected goals are small) and overdispersion
-range(fitted(additive))
+max(fitted(additive))
 pchisq(deviance(additive), df = df.residual(additive), lower.tail = F)
-deviance(additive) / df.residual(additive)
+sum(residuals(additive, type = "pearson")^2) / df.residual(additive)
 
-#standardised deviance residuals against fitted values and on a normal Q-Q plot
+#Figure A2: standardised deviance residuals against fitted values and on a normal Q-Q plot
+r <- rstandard(additive)
 par(mfrow = c(1, 2))
-plot(fitted(additive), rstandard(additive), xlab = "Fitted values", ylab = "Standardised deviance residuals")
+plot(fitted(additive), r, xlab = "Fitted values", ylab = "Standardised deviance residuals")
 abline(h = 0, lty = 2)
-qqnorm(rstandard(additive), main = "")
-qqline(rstandard(additive))
+qqnorm(r, main = "")
+qqline(r)
 par(mfrow = c(1, 1))
 
-#largest standardised deviance residual and Cook's distance
-which.max(abs(rstandard(additive)))
-max(abs(rstandard(additive)))
-which.max(cooks.distance(additive))
-plot(cooks.distance(additive), type = "h", xlab = "Match", ylab = "Cook's distance")
+#two largest Cook's distances
+sort(cooks.distance(additive), decreasing = T)[1:2]
 
-#the influential match, and the refit without it
-ashford[8, ]
+#goals without the 8-0 win
 refit <- update(additive, data = ashford[-8, ])
-summary(refit)
-exp(cbind(coef(refit), confint.default(refit)))
+ratio(refit)
+goals(refit)
+
+#proportional odds model for results, with and without the 8-0 win, and AIC of a multinomial model
+result.fit <- polr(result ~ opponent_rank + home_away, data = ashford, Hess = T)
+result.refit <- update(result.fit, data = ashford[-8, ])
+for (m in list(result.fit, result.refit)) print(list(ratio(m), drop1(m, test = "Chisq")))
+AIC(result.fit, multinom(result ~ opponent_rank + home_away, data = ashford, trace = F))
+
+#estimated chance of a win with 95% conf int, first against a side finishing 12th
+win <- function(rank, home) {
+  x <- cbind(rank, home, -1)
+  v <- c("opponent_rank", "home_awayHome", "Draw|Win")
+  eta <- c(x %*% c(coef(result.fit), result.fit$zeta)[v])
+  se <- sqrt(diag(x %*% vcov(result.fit)[v, v] %*% t(x)))
+  plogis(cbind(p = eta, lower = eta - 1.96 * se, upper = eta + 1.96 * se))
+}
+cbind(home = 0:1, round(win(12, 0:1), 2))
+
+#Figure 2: goals with the fitted model (home points moved right, away left), and chance of a win
+cols <- c(Away = "grey50", Home = "red3")
+r <- 1:24
+par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
+plot(ashford$opponent_rank + ifelse(ashford$home_away == "Home", 0.3, -0.3), ashford$goals_scored,
+     col = cols[ashford$home_away], pch = c(17, 19)[ashford$home_away],
+     xlab = "Opponent's final league position", ylab = "Goals scored")
+for (h in c("Away", "Home")) {
+  lines(r, predict(additive, data.frame(opponent_rank = r, home_away = h), type = "response"),
+        col = cols[h], lwd = 2, lty = ifelse(h == "Home", 1, 2))
+}
+legend("topleft", c("Home", "Away"), col = cols[2:1], pch = c(19, 17), lty = 1:2, lwd = 2, bty = "n")
+plot(NA, xlim = c(1, 24), ylim = c(0, 1), xlab = "Opponent's final league position",
+     ylab = "Estimated chance of a win")
+for (h in 0:1) {
+  p <- win(r, h)
+  polygon(c(r, rev(r)), c(p[, 2], rev(p[, 3])), col = adjustcolor(cols[h + 1], 0.2), border = NA)
+  lines(r, p[, 1], col = cols[h + 1], lwd = 2, lty = 2 - h)
+}
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
