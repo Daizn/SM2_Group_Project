@@ -1,0 +1,73 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage[compact]{titlesec}
+\titlespacing*{\section}{0pt}{0pt}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\textfloatsep}{5pt}
+\setlength{\intextsep}{3pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength{\emergencystretch}{1em}
+\pagestyle{empty}
+\graphicspath{{../../outputs/Question_1/}{../outputs/Question_1/}{outputs/Question_1/}{./}}
+\hypersetup{pdftitle={Q1. Training load, age and injury},pdfauthor={MTH6134 group project}}
+\begin{document}
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{3pt}
+\section*{Q1. Does the link between training load and injury vary by age?}
+
+\textbf{Data.} To guide Ashford's training reviews, we used complete records for all 620 players aged 17--36 at 24 clubs in the simulated 2023/24 season. Injury affected 115 (18.5\%). The rate was 40\% after three or more injuries in the previous three seasons and 11\% after none.
+
+\textbf{Observed rates.} The largest rise was from load 3 to 4 (16\% to 26\%), so Figure~\ref{fig:q1-rates} (left) compares loads 4--5 with 1--3. At 27 or over, injury rates were 39\% (35/89) and 16\% (20/125). At 22 or under, they were 10\% and 13\%. With only 5 of 52 injured on high loads, this younger group's pattern is uncertain.
+
+\textbf{Model.} We fitted logistic regression to injury status $Y_i$ (1 if injured, 0 otherwise), assuming independent $Y_i\sim\mathrm{Bernoulli}(p_i)$ given age minus 25 ($A$), weekly load score ($L$, 1--5) and previous injuries ($N$). The logit link keeps fitted risks between 0 and 1 and gives odds ratios.
+\[
+  \operatorname{logit}(\hat p)=-2.89-0.26A+0.22L+0.11AL+0.53N.
+\]
+\par\noindent\begin{minipage}[t]{0.49\linewidth}
+\vspace{0pt}\centering
+\makeatletter\def\@captype{table}\makeatother
+\caption{Likelihood ratio tests for Q1.}
+\label{tab:lrt}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Term & LRT & df & $p$\\
+\midrule
+Q1: age by load & 13.97 & 1 & $<$0.001 \\
+Q1: previous injuries & 32.71 & 1 & $<$0.001 \\
+Q1: minutes, position, BMI & 2.58 & 5 & 0.76 \\
+Q1: load as five levels & 7.45 & 6 & 0.28 \\
+Q1: load by previous injuries & 3.52 & 1 & 0.061 \\
+\bottomrule
+\end{tabular*}
+\end{minipage}\hfill\begin{minipage}[t]{0.482\linewidth}
+\vspace{0pt}
+In all three questions we compare nested models by likelihood ratio tests (LRTs) at 5\%. Under $H_0$ the simpler model holds, with all added coefficients zero. For non-nested models we favour lower AIC.
+
+Table~\ref{tab:lrt} supports age by load and previous injuries. We kept load numeric and checked the load by history interaction separately.
+\end{minipage}\par\smallskip
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{Q1_figure}
+\caption{Observed rates (left) and risk differences after one previous injury with 95\% CIs (right).}
+\label{fig:q1-rates}
+\end{figure}
+
+\textbf{Results.} At 30, each extra load point was associated with roughly twice the odds of injury for the same injury history (odds ratio 2.17, 95\% CI 1.54--3.05). The association was weaker at 26 (1.39, 1.11--1.74) and unclear at 22 (0.89, 0.65--1.22). The model assumes a gradual change with age. Each previous injury was associated with 69\% higher odds at the same age and load (1.69, 1.41--2.03).
+
+Figure~\ref{fig:q1-rates} (right) compares loads 5 and 2 for players with one previous injury, the league median. The estimated risk difference was 44.3 percentage points at 30 (95\% CI 26.0 to 62.6) and $-3.7$ at 22 ($-13.4$ to 6.0). The gap was \textbf{48.0 points larger at 30 than at 22} (95\% CI 26.6 to 69.4). Leaving out each club in turn gave estimates from 43.3 to 52.4 points.
+
+\textbf{Model checks.} We compared observed and expected injuries in ten groups of predicted risk, keeping ties together. The lowest group had 9 injuries against 3.5 expected (overall $\chi^2_8=23.63$, $p=0.003$). Adding load by previous injuries improved the grouped fit ($\chi^2_8=7.12$, $p=0.524$). At age 30 with one previous injury, risks at loads 2 and 5 were 10.7\% and 55.0\% in the main model and 10.9\% and 55.0\% in the extended model. We kept the simpler model because the age comparison barely changed (48.0 to 49.1 points). Individual risks remain approximate.
+
+\textbf{Advice for Ashford.} Review older players on high loads first. At Ashford, two of the four aged 27 or over on loads 4--5 were injured. Slower recovery with age could explain the pattern, but recovery was unmeasured. We cannot tell whether lowering load would prevent injury.
+\end{document}
